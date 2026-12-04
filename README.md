@@ -47,6 +47,14 @@ lake exe cache get
 lake --wfail build
 ```
 
+## Continuous integration
+
+The [Lean workflow](https://github.com/n-yamaguchi-0729/AnabelianGeometry/actions/workflows/lean.yml)
+builds the library, audits declarations and axioms, and checks exported proofs
+with the independent NanoDa checker. It does not run a separate replay from an
+empty environment with the official Lean kernel. See the workflow run for the
+result of each check.
+
 ## Authorship
 
 All original code in this library is written by OpenAI Codex.
