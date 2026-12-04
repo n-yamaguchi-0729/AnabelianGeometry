@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.LaurentKummerSplittingField
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.LaurentKummerSplittingField
 public import Nyll.AnabelianGeometry.KummerTheory.TwistedRootFields
 
 /-!

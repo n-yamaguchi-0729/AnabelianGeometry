@@ -5,8 +5,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurationMatchedAmbientAction
-public import Nyll.AnabelianGeometry.WeightFiltration.BareRationalConfigurationCuspRecognition
+public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurations.RationalConfigurationMatchedAmbientAction
+public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurations.BareRationalConfigurationCuspRecognition
 public import Nyll.AnabelianGeometry.WeightFiltration.OriginalRationalCuspDecompositionImage
 public import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationBoundaryPlaceOrders
 

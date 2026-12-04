@@ -220,27 +220,27 @@ jobs:
       stage: library-abelianvarieties
       library: AbelianVarieties
 
+  library-sawintotallyrealtowers:
+    name: SawinTotallyRealTowers
+    needs: library-abelianvarieties
+    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/library-stage.yml
+    with:
+      stage: library-sawintotallyrealtowers
+      library: SawinTotallyRealTowers
+
   library-jacobianvarieties:
     name: JacobianVarieties
-    needs: library-abelianvarieties
+    needs: library-sawintotallyrealtowers
     if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: library-jacobianvarieties
       library: JacobianVarieties
 
-  library-yamaguchi26abfaithfulgalois:
-    name: Yamaguchi26AbfaithfulGalois
-    needs: library-jacobianvarieties
-    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
-    uses: ./.github/workflows/library-stage.yml
-    with:
-      stage: library-yamaguchi26abfaithfulgalois
-      library: Yamaguchi26AbfaithfulGalois
-
   library-anabeliangeometry:
     name: AnabelianGeometry
-    needs: library-yamaguchi26abfaithfulgalois
+    needs: library-jacobianvarieties
     if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/library-stage.yml
     with:

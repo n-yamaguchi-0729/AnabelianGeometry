@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.AnabelianGeometry.WeightFiltration.GenericPlaceInertiaRingEquiv
-import Nyll.AnabelianGeometry.WeightFiltration.NamedModelPointedInertia
-import Nyll.AlgebraicCurves.Places.RingEquiv
-import Nyll.EtaleFundamentalGroups.Inertia.PlaceNormalizationInertiaRestriction
+public import Nyll.AnabelianGeometry.WeightFiltration.GenericPlaceInertiaRingEquiv
+public import Nyll.AnabelianGeometry.WeightFiltration.NamedModelPointedInertia
+public import Nyll.AlgebraicCurves.Places.RingEquiv
+public import Nyll.EtaleFundamentalGroups.Inertia.PlaceNormalizationInertiaRestriction
 
 /-! # Keep the localized original prime while changing to the named field chart
 
@@ -16,6 +18,8 @@ normalization ring equivalence. The generic point and Ω are unchanged.
 This exports the same construction used internally by the field-chart
 centralizer theorem, so a final caller can retain its original prime family.
 -/
+
+public section
 
 noncomputable section
 open AlgebraicGeometry AlgebraicCurve SchemeTheory EtaleFundamentalGroups.Inertia

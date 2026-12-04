@@ -1,9 +1,11 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.AnabelianGeometry.KummerTheory.RatFuncCoordinatePlaceUniqueness
+public import Nyll.AnabelianGeometry.KummerTheory.RatFuncCoordinatePlaceUniqueness
 
 /-! # One global quadratic model comparison acts on every finite label
 
@@ -12,6 +14,8 @@ or to negative X. The same alternative therefore controls all finite rational
 places simultaneously. This is a global model-coordinate statement, rather
 than an identification of independently chosen two-point fibres.
 -/
+
+public section
 noncomputable section
 open AlgebraicCurve AlgebraicGeometry.ProjSpace
 

@@ -41,6 +41,21 @@ theorem exists_finiteType_int_model
   have hbA : b ∈ A := by rw [show A = _ from Algebra.adjoin_int (s : Set K)]; exact hb
   exact ⟨⟨a, haA⟩, ⟨b, hbA⟩, hab.symm⟩
 
+/-- Enlarge a finitely generated integral coefficient ring to a finitely
+generated subalgebra having the specified field of fractions. -/
+theorem exists_fg_superalgebra_isFractionRing
+    (K : Type u) [Field K] [Field.FG K] (T : Subalgebra ℤ K) (hT : T.FG) :
+    ∃ S : Subalgebra ℤ K, T ≤ S ∧ S.FG ∧ IsFractionRing S K := by
+  obtain ⟨A, hA, hFrac⟩ := exists_finiteType_int_model K inferInstance
+  let : IsFractionRing A K := hFrac
+  let S := T ⊔ A
+  have hAS : A ≤ S := le_sup_right
+  refine ⟨S, le_sup_left, hT.sup ((Subalgebra.fg_iff_finiteType A).mpr hA), ?_⟩
+  apply IsFractionRing.of_field S K
+  intro z
+  obtain ⟨x, y, _, hxy⟩ := IsFractionRing.div_surjective A z
+  exact ⟨Subalgebra.inclusion hAS x, Subalgebra.inclusion hAS y, hxy.symm⟩
+
 /-- The integers form a Jacobson ring. -/
 theorem int_isJacobsonRing : IsJacobsonRing ℤ := by
   apply isJacobsonRing_iff_prime_eq.mpr

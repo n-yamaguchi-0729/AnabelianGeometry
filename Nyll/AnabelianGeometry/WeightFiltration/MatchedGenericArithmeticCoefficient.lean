@@ -13,14 +13,16 @@ public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
 
 @[expose] public section
 
+universe u
+
 noncomputable section
 open CategoryTheory AlgebraicGeometry TopologicalSpace
 namespace AnabelianGeometry.WeightFiltration
 
 theorem matchedGeneric_arithmeticFunctionFieldMap_eq
-    {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (f : Y ⟶ X) (hf : DenseRange f)
-    (Ω : Type) [Field Ω] [Algebra X.functionField Ω] [Algebra Y.functionField Ω]
+    (Ω : Type u) [Field Ω] [Algebra X.functionField Ω] [Algebra Y.functionField Ω]
     (hpoint : Y.genericExtensionMorphism Ω ≫ f = X.genericExtensionMorphism Ω) :
     (algebraMap Y.functionField Ω).comp (f.functionFieldMap hf) =
       algebraMap X.functionField Ω := by
@@ -38,10 +40,10 @@ theorem matchedGeneric_arithmeticFunctionFieldMap_eq
   exact congrArg CommRingCat.Hom.hom hcat
 
 theorem matchedGeneric_arithmeticCoordinateMap_eq
-    {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (f : Y ⟶ X) (hf : DenseRange f)
-    (Ω : Type) [Field Ω] [Algebra X.functionField Ω] [Algebra Y.functionField Ω]
-    {F : Type} [Field F] (e : F ≃+* X.functionField)
+    (Ω : Type u) [Field Ω] [Algebra X.functionField Ω] [Algebra Y.functionField Ω]
+    {F : Type u} [Field F] (e : F ≃+* X.functionField)
     (hpoint : Y.genericExtensionMorphism Ω ≫ f = X.genericExtensionMorphism Ω) :
     ((algebraMap Y.functionField Ω).comp (f.functionFieldMap hf)).comp e.toRingHom =
       (algebraMap X.functionField Ω).comp e.toRingHom :=

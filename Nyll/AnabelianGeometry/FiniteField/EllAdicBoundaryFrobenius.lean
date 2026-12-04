@@ -6,9 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AnabelianGeometry.FiniteField.RationalBoundarySequence
-public import Nyll.AnabelianGeometry.FiniteField.EllAdicBoundarySequence
-public import Nyll.AnabelianGeometry.FiniteField.OpenKummerSemilinearPullback
+public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.RationalBoundarySequence
+public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.EllAdicBoundarySequence
+public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.OpenKummerSemilinearPullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.KummerCoefficientCoordinates
 public import Nyll.AnabelianGeometry.WeightFiltration.OpenBoundarySemilinear
 public import Nyll.AlgebraicCurves.Models.ConstantExtension.BaseChangeSemilinearAction

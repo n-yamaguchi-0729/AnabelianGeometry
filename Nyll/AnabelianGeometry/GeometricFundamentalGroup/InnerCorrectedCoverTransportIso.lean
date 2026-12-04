@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.EtaleFundamentalGroups.GaloisCategories.CoverTransportFiber
-import Nyll.EtaleFundamentalGroups.GeometricFiber.EquivariantFiberCoverIso
-import Nyll.ProCGroups.Topologies.ArithmeticInnerCorrectionFiberTransport
+public import Nyll.EtaleFundamentalGroups.GaloisCategories.CoverTransportFiber
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.EquivariantFiberCoverIso
+public import Nyll.ProCGroups.Topologies.ArithmeticInnerCorrectionFiberTransport
 
 /-! # Actual cover comparison for the explicit inner correction
 
@@ -14,6 +16,8 @@ specified translation on its actual finite fibres. Composing with any original
 cover isomorphism keeps that original named target cover, while retaining the
 exact corrected fibre formula. No target model or coordinate is reselected.
 -/
+
+@[expose] public section
 noncomputable section
 open CategoryTheory
 open scoped FintypeCatDiscrete

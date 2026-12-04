@@ -61,8 +61,10 @@ theorem Scheme.Hom.eq_genericPoint_of_isIntegralHom
     _ = hV.fromSpec (genericPoint (Spec Γ(Y, V))) := congrArg hV.fromSpec hpgen
     _ = genericPoint Y := genericPoint_eq_of_isOpenImmersion hV.fromSpec
 
+universe u
+
 theorem Scheme.exists_functionFieldMap_of_genericPoint
-    (X : Scheme) [IsIntegral X] {Ω : Type} [Field Ω]
+    (X : Scheme.{u}) [IsIntegral X] {Ω : Type u} [Field Ω]
     (x : Spec (.of Ω) ⟶ X)
     (hx : x (IsLocalRing.closedPoint Ω) = genericPoint X) :
     ∃ a : X.functionField →+* Ω,

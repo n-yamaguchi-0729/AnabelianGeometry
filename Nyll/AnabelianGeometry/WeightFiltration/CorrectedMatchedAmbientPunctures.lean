@@ -5,7 +5,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.AnabelianGeometry.WeightFiltration.NamedSquareCorrectedGeometricComparison
+public import Nyll.AnabelianGeometry.WeightFiltration.SquareCovers.BaseChange.NamedSquareCorrectedGeometricComparison
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PointedBaseIsomorphism
 public import Nyll.AnabelianGeometry.WeightFiltration.CorrectedRationalCuspCorrespondence
 public import Nyll.AnabelianGeometry.WeightFiltration.MatchedAmbientPunctureCorrespondence

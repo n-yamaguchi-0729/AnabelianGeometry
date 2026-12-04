@@ -8,6 +8,7 @@ from pathlib import Path
 from functools import cache
 import argparse
 import json
+import math
 import re
 import sys
 
@@ -40,12 +41,18 @@ def pure_imports(text):
             i += 1
     if depth:
         raise ValueError("Unterminated aggregate comment")
-    tokens = "".join(result).split()
-    if len(tokens) % 2 or any(tokens[i] != "import" or
-                             not generate_manifest.valid_name(tokens[i + 1])
-                             for i in range(0, len(tokens), 2)):
-        raise ValueError("Global entry contains declarations or unsupported commands")
-    return tokens[1::2]
+    words = "".join(result).split()
+    modular = words[:1] == ["module"]
+    tokens = iter(words[1:] if modular else words)
+    imports = []
+    for command in tokens:
+        if modular and command == "public":
+            command = next(tokens, "")
+        target = next(tokens, "")
+        if command != "import" or not generate_manifest.valid_name(target):
+            raise ValueError("Global entry contains declarations or unsupported commands")
+        imports.append(target)
+    return imports
 
 
 def partition(root, manifest, config):
@@ -59,8 +66,9 @@ def partition(root, manifest, config):
     graph = {name: [dep for dep, _, _ in generate_manifest.header_imports(
         (root / row["path"]).read_text()) if dep in rows] for name, row in rows.items()}
     shards, covered = {}, set()
+    published_indexes = primary == list(generate_manifest.PUBLISHED_PAPER_ROOTS)
     for entry in primary:
-        if entry not in rows or not re.fullmatch(r"Nyll\.[A-Za-z0-9_]+\.All", entry):
+        if entry not in rows or not (published_indexes or re.fullmatch(r"Nyll\.[A-Za-z0-9_]+\.All", entry)):
             raise ValueError("Missing or invalid primary root: " + entry)
         closure, todo = set(), [entry]
         while todo:
@@ -71,8 +79,9 @@ def partition(root, manifest, config):
             todo.extend(graph[name])
         if closure & {"Nyll", "Nyll.All"}:
             raise ValueError("A library imports a global aggregate")
-        shards[entry.split('.')[1]] = {"roots": [entry], "moduleRows": {
-            name: rows[name] for name in sorted(closure)}}
+        shard = shards.setdefault(entry.split('.')[1], {"roots": [], "moduleRows": {}})
+        shard["roots"].append(entry)
+        shard["moduleRows"].update((name, rows[name]) for name in sorted(closure))
         covered.update(closure)
     if covered | {"Nyll", "Nyll.All"} != set(rows):
         raise ValueError("Verification partition omits maintained sources")
@@ -159,6 +168,18 @@ def select_scope(root, manifest, config, shard):
     return shards[shard]
 
 
+def prioritize(keys, durations):
+    """Order an audited shard set by measured duration without changing coverage."""
+    if not isinstance(durations, dict) or any(
+            not isinstance(key, str) or type(value) not in (int, float)
+            or not math.isfinite(value) or value < 0 for key, value in durations.items()):
+        raise ValueError("Shard durations must be finite, nonnegative seconds")
+    ordered = sorted(keys, key=lambda key: (-durations.get(key, -1), key))
+    if len(ordered) != len(set(ordered)) or set(ordered) != set(keys):
+        raise ValueError("Priority ordering changed verification coverage")
+    return ordered
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -167,6 +188,8 @@ def main():
     parser.add_argument("--partition", action="store_true")
     parser.add_argument("--proof-only", action="store_true",
                         help="Require NanoDa and axiom/coverage audits, without optional official replay")
+    parser.add_argument("--duration-history", type=Path,
+                        help="Optional JSON object mapping shard names to measured elapsed seconds")
     args = parser.parse_args()
     config = generate_manifest.load_json(args.config)
     manifest, report = generate_manifest.analyze(args.root, config)
@@ -176,6 +199,8 @@ def main():
         raise ValueError("Physical source audit failed: " + str(report["errors"]))
     (args.output / "modules.json").write_text(json.dumps(manifest, indent=2) + "\n")
     keys = list(partition(args.root, manifest, config)) if args.partition else ["all"]
+    if args.duration_history:
+        keys = prioritize(keys, generate_manifest.load_json(args.duration_history))
     # The matrix is derived from the exact current source, never a maintained list
     # which could silently omit a newly added library.
     # Every shard retains NanoDa and the axiom/coverage audit. Official replay

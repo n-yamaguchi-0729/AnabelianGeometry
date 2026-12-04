@@ -8,13 +8,14 @@ module
 
 public import Nyll.AlgebraicCurves.Models.Divisors.PointIdealSupport
 public import Nyll.AlgebraicCurves.Models.Divisors.CartierModulusRestriction
+public import Nyll.AlgebraicCurves.Divisors.Modulus.ClosedPointCartier
 public import Nyll.SchemeTheory.Divisors.PointIdealStalk
 public import Nyll.SchemeTheory.Divisors.StalkIdealExt
 
 /-!
 # The actual Cartier ideal is the product of its point ideals
 
-The kernel ideal of each rational closed point has maximal-ideal stalk at that
+The reduced ideal of each closed point has maximal-ideal stalk at that
 point and unit stalk elsewhere. The product with the constructed Cartier
 multiplicities therefore agrees with the original ideal at every stalk.
 This identifies full ideals, including nonreduced multiplicities.
@@ -32,35 +33,37 @@ namespace AlgebraicCurve.CurveModel
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
 
+variable [IsAlgClosed K] in
 /-- The point kernel is the maximal ideal in its actual curve stalk. -/
 theorem pointOfClosedPoint_ker_stalkIdeal (x : closedPoints M.C) :
     (pointOfClosedPoint M.toBase x.1 x.2).ker.stalkIdeal x.1 =
       IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) := by
-  let p := pointOfClosedPoint M.toBase x.1 x.2
-  have : IsClosedImmersion p :=
-    isClosedImmersion_of_comp_eq_id M.toBase p (pointOfClosedPoint_comp M.toBase x.1 x.2)
-  have he : p (IsLocalRing.closedPoint K) = x.1 :=
-    pointOfClosedPoint_apply M.toBase x.1 x.2 (IsLocalRing.closedPoint K)
-  exact Eq.mp (congrArg (fun y : M.C => p.ker.stalkIdeal y =
-    IsLocalRing.maximalIdeal (M.C.presheaf.stalk y)) he) p.ker_stalkIdeal_closedPoint
+  rw [Modulus.pointOfClosedPoint_ker_eq_closedPointIdeal M.toBase x.1 x.2,
+    Modulus.stalkIdeal_closedPointIdeal_self x.1 x.2]
 
+variable [IsAlgClosed K] in
 /-- Away from its closed point the point kernel has unit stalk. -/
 theorem pointOfClosedPoint_ker_stalkIdeal_of_ne (x : closedPoints M.C)
     (y : M.C) (hy : y ≠ x.1) :
     (pointOfClosedPoint M.toBase x.1 x.2).ker.stalkIdeal y = ⊤ := by
-  apply (Scheme.IdealSheafData.stalkIdeal_eq_top_iff_notMem_support _ y).mpr
-  change y ∉ ((pointOfClosedPoint M.toBase x.1 x.2).ker.support : Set M.C)
-  rw [M.pointOfClosedPoint_ker_support x]
-  exact hy
+  rw [Modulus.pointOfClosedPoint_ker_eq_closedPointIdeal M.toBase x.1 x.2]
+  exact Modulus.stalkIdeal_closedPointIdeal_ne x.1 y x.2 hy
 
 /-- The finite point-ideal product belonging to a function-field modulus. -/
 def pointIdealProduct (D : Modulus K F) : M.C.IdealSheafData :=
-  ∏ w ∈ D.support,
-    (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-      (M.placeEquiv.symm w).2).ker ^ D w
+  ∏ w ∈ D.support, Modulus.closedPointIdeal (M.placeEquiv.symm w).1
+    (M.placeEquiv.symm w).2 ^ D w
+
+/-- The ideal of a single place is its reduced closed-point ideal. -/
+theorem pointIdealProduct_single_one_eq_closedPointIdeal (w : Place K F) :
+    M.pointIdealProduct (Finsupp.single w 1) =
+      Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2 := by
+  classical
+  simp only [pointIdealProduct, Finsupp.support_single _ (one_ne_zero : (1 : ℕ) ≠ 0),
+    Finset.prod_singleton, Finsupp.single_eq_same, pow_one]
 
 /-- At a closed point the full product has the prescribed maximal-ideal power. -/
 theorem pointIdealProduct_stalkIdeal (D : Modulus K F) (x : closedPoints M.C) :
@@ -70,15 +73,16 @@ theorem pointIdealProduct_stalkIdeal (D : Modulus K F) (x : closedPoints M.C) :
   rw [pointIdealProduct, Scheme.IdealSheafData.stalkIdeal_finset_prod]
   simp only [Scheme.IdealSheafData.stalkIdeal_pow]
   have he := Finset.prod_eq_single (s := D.support)
-    (f := fun w => (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-      (M.placeEquiv.symm w).2).ker.stalkIdeal x.1 ^ D w) (M.placeEquiv x)
-  rw [he, M.placeEquiv.symm_apply_apply, M.pointOfClosedPoint_ker_stalkIdeal x]
+    (f := fun w => (Modulus.closedPointIdeal (M.placeEquiv.symm w).1
+      (M.placeEquiv.symm w).2).stalkIdeal x.1 ^ D w) (M.placeEquiv x)
+  rw [he, M.placeEquiv.symm_apply_apply, Modulus.stalkIdeal_closedPointIdeal_self x.1 x.2]
   · intro w _ hw
     have hne : x.1 ≠ (M.placeEquiv.symm w).1 := by
       intro h
       have hx : x = M.placeEquiv.symm w := Subtype.ext h
       exact hw (by rw [hx, M.placeEquiv.apply_symm_apply])
-    rw [M.pointOfClosedPoint_ker_stalkIdeal_of_ne (M.placeEquiv.symm w) x.1 hne,
+    rw [Modulus.stalkIdeal_closedPointIdeal_ne (M.placeEquiv.symm w).1 x.1
+        (M.placeEquiv.symm w).2 hne,
       Ideal.top_pow, Ideal.one_eq_top]
   · intro hw
     rw [Finsupp.notMem_support_iff.mp hw, pow_zero]
@@ -96,7 +100,8 @@ theorem pointIdealProduct_stalkIdeal_of_not_closed (D : Modulus K F)
     intro h
     exact hy (h.symm ▸ (M.placeEquiv.symm w).2)
   rw [Scheme.IdealSheafData.stalkIdeal_pow,
-    M.pointOfClosedPoint_ker_stalkIdeal_of_ne (M.placeEquiv.symm w) y hne,
+    Modulus.stalkIdeal_closedPointIdeal_ne (M.placeEquiv.symm w).1 y
+      (M.placeEquiv.symm w).2 hne,
     Ideal.top_pow, Ideal.one_eq_top]
 
 /-- The original Cartier ideal equals the finite product of actual point

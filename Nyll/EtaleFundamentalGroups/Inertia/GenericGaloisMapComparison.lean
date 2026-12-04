@@ -98,14 +98,16 @@ end EtaleFundamentalGroups.Inertia
 
 namespace AnabelianGeometry.WeightFiltration
 
+universe u
+
 open EtaleFundamentalGroups.Inertia
 
 /-- For the literal function field, the actual place-inertia map is the
 restriction of the same absolute generic Galois map. -/
 theorem genericPlaceInertiaHom_eq_absoluteGenericGalois
-    {k : Type} [Field k] (U : Scheme) [IsIntegral U]
+    {k : Type u} [Field k] (U : Scheme.{u}) [IsIntegral U]
     [Algebra k U.functionField]
-    {Ω : Type} [Field Ω] [Algebra U.functionField Ω]
+    {Ω : Type u} [Field Ω] [Algebra U.functionField Ω]
     [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
     (p : Place k U.functionField) [Algebra p.toValuationSubring Ω]
     [IsScalarTower p.toValuationSubring U.functionField Ω]

@@ -1,15 +1,19 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.CuspidalInertia.BoundaryInertiaCentralizer
-import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertiaClosedAbelian
-import Nyll.AnabelianGeometry.CuspidalInertia.CyclicDetection
-import Nyll.AnabelianGeometry.CuspidalInertia.FiniteQuotientSeparation
+public import Nyll.AnabelianGeometry.CuspidalInertia.BoundaryInertiaCentralizer
+public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertiaClosedAbelian
+public import Nyll.AnabelianGeometry.CuspidalInertia.CyclicDetection
+public import Nyll.AnabelianGeometry.CuspidalInertia.FiniteQuotientSeparation
 
 /-! # Elementwise recognition of actual boundary inertia -/
+
+public section
 
 noncomputable section
 

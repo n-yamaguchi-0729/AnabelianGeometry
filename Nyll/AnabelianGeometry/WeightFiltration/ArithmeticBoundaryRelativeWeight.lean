@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.IntrinsicBoundaryWeight
-import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertiaGeneration
-import Nyll.AnabelianGeometry.CuspidalInertia.RelativeAbelianizationRelations
+public import Nyll.AnabelianGeometry.WeightFiltration.IntrinsicBoundaryWeight
+public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertiaGeneration
+public import Nyll.AnabelianGeometry.CuspidalInertia.RelativeAbelianizationRelations
 
 /-!
 # The actual arithmetic boundary relation is the intrinsic cyclotomic relation
@@ -16,6 +18,8 @@ calculation and the existing number-field weight theorem. For a recovered
 cover, k is its finite coefficient field E and the point below is identified
 with the recovered point using the original recovery isomorphism.
 -/
+
+public section
 
 noncomputable section
 

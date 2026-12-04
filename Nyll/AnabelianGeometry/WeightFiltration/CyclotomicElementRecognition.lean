@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.TransportedCandidateAllOpenTests
-import Nyll.AnabelianGeometry.CuspidalInertia.BoundaryElementRecognition
+public import Nyll.AnabelianGeometry.WeightFiltration.TransportedCandidateAllOpenTests
+public import Nyll.AnabelianGeometry.CuspidalInertia.BoundaryElementRecognition
 
 /-! # Elementwise cyclotomic recognition
 
@@ -13,6 +15,8 @@ The arithmetic normalizer produces every open-subgroup test. The geometric
 centralizer then recognizes its nonidentity generator, without requiring the
 candidate roots map to be injective or its image to be self-normalizing.
 -/
+
+public section
 
 noncomputable section
 

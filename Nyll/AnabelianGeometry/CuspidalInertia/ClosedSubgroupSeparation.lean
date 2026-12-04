@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.CuspidalInertia.FiniteQuotientSeparation
-import Nyll.ProCGroups.ProC.OpenNormalSubgroups.Separation
+public import Nyll.AnabelianGeometry.CuspidalInertia.FiniteQuotientSeparation
+public import Nyll.ProCGroups.ProC.OpenNormalSubgroups.Separation
 
 /-!
 # Open neighborhoods of closed subgroups avoiding compact sets
@@ -14,6 +16,8 @@ A closed subgroup of a profinite group has an open overgroup avoiding any
 prescribed compact set disjoint from it. A single finite quotient separates
 the entire compact set, so the construction also handles all conjugates at once.
 -/
+
+public section
 
 namespace AnabelianGeometry.CuspidalInertia
 

@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AnabelianGeometry.FiniteField.CompactifiedOpenCoverBoundary
+public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.CompactifiedOpenCoverBoundary
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.CompactificationDiagram
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FullConstantCompactification
 
@@ -31,8 +31,8 @@ namespace AnabelianGeometry.FiniteField
 /-- An actual domination of open covers produces compatible full constants
 on the larger cover's original normalization, retaining its native generic
 source and bounding its geometric boundary on one full-constant component. -/
-theorem exists_fullConstants_open_cover_boundary_domination
-    {k F : Type} [Field k] [Finite k] [Field F] [Algebra k F]
+theorem exists_fullConstants_open_cover_boundary_domination_of_perfectField
+    {k F : Type} [Field k] [PerfectField k] [Field F] [Algebra k F]
     (L κ : Type) [Field L] [Field κ] [IsAlgClosed κ]
     [Algebra k L] [FiniteDimensional k L]
     [Algebra k κ] [Algebra L κ] [IsScalarTower k L κ]
@@ -52,7 +52,7 @@ theorem exists_fullConstants_open_cover_boundary_domination
     let q := connectedCoverGenericComposite D ≫ j
     let i := connectedCoverCompactificationInclusion j D
     let d := connectedCoverCompactificationMap j t
-    Finite E ∧ ∃ (cE : q.normalization ⟶ Spec (.of E))
+    Module.Finite k E ∧ ∃ (cE : q.normalization ⟶ Spec (.of E))
       (φ : L →ₐ[k] E) (σ : E →ₐ[k] κ),
       cE ≫ Spec.map (CommRingCat.ofHom (algebraMap k E)) =
         q.fromNormalization ≫ M.toBase ∧
@@ -82,8 +82,7 @@ theorem exists_fullConstants_open_cover_boundary_domination
           (Category.assoc e.hom dN M.toBase)).trans
             ((e.inv_hom_id_assoc (dN ≫ M.toBase)).trans hdN))
   obtain ⟨hE, cN, φ, σ, hcN, hproper, hsmooth, hgeom, hgen, hL, hσ⟩ :=
-    N.exists_fullConstants_structure_compatible (κ := κ) cL hcL
-  have : Finite E := hE
+    N.exists_fullConstants_structure_compatible_of_perfectField (κ := κ) cL hcL
   let cE : q.normalization ⟶ Spec (.of E) := e.hom ≫ cN
   have hcbase : cE ≫ Spec.map (CommRingCat.ofHom (algebraMap k E)) =
       q.fromNormalization ≫ M.toBase := by
@@ -136,5 +135,50 @@ theorem exists_fullConstants_open_cover_boundary_domination
     hopenBase hAbase t d (connectedCoverCompactificationInclusion_naturality j t)
     (Spec.map (CommRingCat.ofHom φ.toRingHom)) hcoeff hstruct
     (connectedCoverCompactificationMap_mem_boundary_iff j t)
+
+/-- The finite-field form, with finite full constants. -/
+theorem exists_fullConstants_open_cover_boundary_domination
+    {k F : Type} [Field k] [Finite k] [Field F] [Algebra k F]
+    (L κ : Type) [Field L] [Field κ] [IsAlgClosed κ]
+    [Algebra k L] [FiniteDimensional k L]
+    [Algebra k κ] [Algebra L κ] [IsScalarTower k L κ]
+    (M : CurveModel k F) {X : Scheme}
+    [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
+    (j : X ⟶ M.C) [IsOpenImmersion j] [QuasiCompact j] [QuasiSeparated j]
+    (A D : FiniteEtale X) [IsConnected A] [IsConnected D]
+    (cA : (connectedCoverGenericComposite A ≫ j).normalization ⟶ Spec (.of L))
+    [IsProper cA] [SmoothOfRelativeDimension 1 cA] [GeometricallyIntegral cA]
+    (hcA : cA ≫ Spec.map (CommRingCat.ofHom (algebraMap k L)) =
+      (connectedCoverGenericComposite A ≫ j).fromNormalization ≫ M.toBase)
+    (t : D ⟶ A) :
+    let _ : IsIntegral D.left := isIntegral_left_of_isConnected_finiteEtale D
+    let cD : D.left ⟶ Spec (.of k) := D.hom ≫ j ≫ M.toBase
+    let _ : Algebra k D.left.functionField := (baseToFunctionField cD).toAlgebra
+    let E := algebraicClosure k D.left.functionField
+    let q := connectedCoverGenericComposite D ≫ j
+    let i := connectedCoverCompactificationInclusion j D
+    let d := connectedCoverCompactificationMap j t
+    Finite E ∧ ∃ (cE : q.normalization ⟶ Spec (.of E))
+      (φ : L →ₐ[k] E) (σ : E →ₐ[k] κ),
+      cE ≫ Spec.map (CommRingCat.ofHom (algebraMap k E)) =
+        q.fromNormalization ≫ M.toBase ∧
+      IsProper cE ∧ SmoothOfRelativeDimension 1 cE ∧ GeometricallyIntegral cE ∧
+      SmoothOfRelativeDimension 1 (i ≫ cE) ∧ GeometricallyIntegral (i ≫ cE) ∧
+      (i ≫ cE) ≫ Spec.map (CommRingCat.ofHom (algebraMap k E)) = cD ∧
+      q.toNormalization ≫ cE =
+        Spec.map (CommRingCat.ofHom (algebraMap E D.left.functionField)) ∧
+      d ≫ cA = cE ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) ∧
+      (∀ a : L, σ (φ a) = algebraMap L κ a) ∧
+      let _ : Algebra E κ := σ.toRingHom.toAlgebra
+      Nat.card (GeometricBoundaryPoint L κ cA
+        (connectedCoverCompactificationInclusion j A)) ≤
+        Nat.card (GeometricBoundaryPoint E κ cE i) := by
+  intro hD cD algD E q i d
+  obtain ⟨hE, cE, φ, σ, hcbase, hcproper, hcsmooth, hcgeom,
+    hopenSmooth, hopenGeom, hopenBase, hgeneric, hstruct, hσ, hBoundary⟩ :=
+    exists_fullConstants_open_cover_boundary_domination_of_perfectField L κ M j A D cA hcA t
+  let : Module.Finite k E := hE
+  exact ⟨Module.finite_of_finite k, cE, φ, σ, hcbase, hcproper, hcsmooth, hcgeom,
+    hopenSmooth, hopenGeom, hopenBase, hgeneric, hstruct, hσ, hBoundary⟩
 
 end AnabelianGeometry.FiniteField

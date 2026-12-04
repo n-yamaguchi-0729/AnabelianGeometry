@@ -12,7 +12,7 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.Geomet
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.GeometricPlaceStageLimits
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.GeometricConstantCurveModel
 public import Nyll.SchemeTheory.FunctionFields.FiniteConstantFieldIso
-public import Nyll.AnabelianGeometry.FunctionField.TamagawaAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.PrincipalUnitAdditivity
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.GeometricConstantExtension
 
 /-!

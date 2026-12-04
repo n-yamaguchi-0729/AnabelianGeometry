@@ -8,8 +8,8 @@ module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CurveH1Cardinality
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.SmallBoundaryCharts
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.GenusZeroFundamentalGroup
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.SmallBoundaryCharts
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.GenusZeroFundamentalGroup
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1Comparison
 public import Mathlib.Data.Nat.Log
 

@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.KummerTheory.RootCocycle
+public import Nyll.AnabelianGeometry.KummerTheory.RootCocycle
 
 /-!
 # Independence of radical cocycles from the choice of root
@@ -12,6 +14,8 @@ import Nyll.AnabelianGeometry.KummerTheory.RootCocycle
 Over a base containing the relevant roots of unity, replacing a radical by
 another root of the same power equation leaves its Galois cocycle unchanged.
 -/
+
+public section
 
 namespace AnabelianGeometry.KummerTheory
 

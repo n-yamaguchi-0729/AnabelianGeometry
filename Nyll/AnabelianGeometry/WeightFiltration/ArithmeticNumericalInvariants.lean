@@ -10,7 +10,7 @@ public import Nyll.AnabelianGeometry.WeightFiltration.LiteralArithmeticBoundaryW
 public import Nyll.AnabelianGeometry.WeightFiltration.IntrinsicBoundaryWeight
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticKernelEquivalence
 public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryPreservingNumericalInvariants
-public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricBasePoint
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.CoverComparison.GeometricBasePoint
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.PropernessDetection
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenus

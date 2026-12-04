@@ -1,0 +1,57 @@
+module
+
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.AffineArithmeticFixedPoints
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.AffineFirstOpenRigidity
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.AffinePointFillingFixed
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.ArithmeticAbelianizationDisplacement
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.DecompositionSectionGeneration
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.FirstCoverGeometricOrbitSeparation
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.FirstCoverPointFillingNormalizer
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.FirstCoverPointSeparationReduction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.FirstCoverSectionFamilies
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.FirstCoverSeparatedness
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.GenusZeroFirstCoverOrbits
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.GeometricSectionReconstruction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.InteriorDecompositionReconstruction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.InteriorPointFamilies
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.InteriorPointGermUniqueness
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.InteriorQuasiSectionFamilies
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.InteriorSectionCriterion
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.InteriorSectionReconstruction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.MarkedBasePointReconstruction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.MarkedClosedPointReconstruction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.MarkedClosedPointSectionFamilies
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.MarkedInteriorPointReconstruction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.MarkedSectionOpenPoints
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.MarkedSectionProperImages
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.OpenGeometricSectionReconstruction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.OpenInteriorSectionReconstruction
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.OriginalClosedPointFixed
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.OriginalInteriorPointNormalizer
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.OriginalOpenPointFillingFixed
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.OriginalPointNormalizers
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.OriginalProperPointFillingFixed
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.PositiveGenusFirstCoverOrbits
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.ProperArithmeticFixedPoints
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.QuasiSections
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.RationalPointSectionClass
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionClassTransport
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.RationalConfigurationFirstCoverSeparation
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.RationalConfigurationNormalizationOrbits
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.RationalPlaceFirstQuotient
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionAbsolutePoint
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionCompactifications
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionDecompositionCriterion
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionGeometricRationalPoints
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionNeighborhoods
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionRestrictionTransport
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.SectionTransport
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.MarkedConstantCoverRationalPoints
+
+/-! # Point sections, decomposition groups and their normalizers -/

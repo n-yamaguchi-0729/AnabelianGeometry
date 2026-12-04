@@ -1,13 +1,17 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.GenericCharacterRootCover
-import Nyll.AnabelianGeometry.WeightFiltration.PlaceKummerInertiaDetection
+public import Nyll.EtaleFundamentalGroups.Kummer.GenericCharacterRootCover
+public import Nyll.AnabelianGeometry.WeightFiltration.PlaceKummerInertiaDetection
 
 /-! # Local parity detection for the same quadratic Kummer character -/
+
+public section
 
 noncomputable section
 
@@ -54,6 +58,10 @@ theorem genericQuadraticCharacter_inertia_trivial_iff_even
     [IsScalarTower k p.toValuationSubring (SeparableClosure X.functionField)]
     (Q : Ideal (normalizationCommAlgCat p.toValuationSubring
       (SeparableClosure X.functionField))) [Q.IsMaximal] :
+    let : IsSepClosure X.functionField (SeparableClosure X.functionField) :=
+      separableClosure.isSepClosure X.functionField (AlgebraicClosure X.functionField)
+    let : IsGalois X.functionField (SeparableClosure X.functionField) :=
+      IsSepClosure.isGalois (k := X.functionField) (K := SeparableClosure X.functionField)
     (∀ sigma : actualNormalizationInertiaGroup p.toValuationSubring
         X.functionField (SeparableClosure X.functionField) Q,
       (chi (FiniteEtale.genericAbsoluteGaloisHom X
@@ -61,6 +69,7 @@ theorem genericQuadraticCharacter_inertia_trivial_iff_even
           X.functionField (SeparableClosure X.functionField) Q sigma)) :
             (SeparableClosure X.functionField)ˣ) = 1) ↔
       (2 : ℤ) ∣ p.ord (a : X.functionField) := by
+  intro closure galois
   have hroot : ∃ z : k, IsPrimitiveRoot z 2 :=
     ⟨-1, IsPrimitiveRoot.neg_one 0 (by decide)⟩
   have hpow' : (beta : SeparableClosure X.functionField) ^ 2 =

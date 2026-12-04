@@ -91,6 +91,42 @@ theorem boundaryPlaceInertiaHom_injective
   exact boundaryPlaceInertiaHom_injective_of_ne
     M j hj hfield Q p q hqp.symm
 
+private theorem singleCoordinate_injective_of_diagonal_kernel
+    {P T A : Type*} [DecidableEq P] [Group T] [Group A]
+    (d : (P → T) →* A) (hdiag : ∀ t, d t = 1 → ∀ p q, t p = t q)
+    (b : T) (hb : b ^ 2 ≠ 1) :
+    Function.Injective (fun p : P => d (Pi.mulSingle p b)) := by
+  intro p q hpq
+  by_contra hne
+  have hpq' : p ≠ q := hne
+  let a : P → T := Pi.mulSingle p b
+  let c : P → T := Pi.mulSingle q b
+  have hz : d (a / c) = 1 := (map_div d a c).trans (div_eq_one.mpr hpq)
+  have hv := hdiag (a / c) hz p q
+  have hinv : b = b⁻¹ := by
+    simpa only [a, c, Pi.div_apply, Pi.mulSingle_eq_same,
+      Pi.mulSingle_eq_of_ne (M := fun _ => T) hpq' b,
+      Pi.mulSingle_eq_of_ne (M := fun _ => T) hpq'.symm b, div_one, one_div] using hv
+  apply hb
+  rw [pow_two]
+  exact (congrArg (b * ·) hinv).trans (mul_inv_cancel b)
+
+include hfin in
+/-- An element whose square is nontrivial has distinct images at distinct
+boundary places. The same parameter distinguishes even two places. -/
+theorem boundaryPlaceInertiaHom_injective_at_parameter
+    (b : (primeToRootsSystem K K).inverseLimit) (hb : b ^ 2 ≠ 1) :
+    Function.Injective (fun p => boundaryPlaceInertiaHom M j hj hfield Q p b) := by
+  classical
+  let := Fintype.ofFinite (M.openBoundaryPlaces j)
+  let d := boundaryInertiaMap M j hj hfield Q
+  have hi := singleCoordinate_injective_of_diagonal_kernel d.toMonoidHom
+    (fun t => (boundaryInertiaMap_eq_one_iff M j hj hfield Q t).mp) b hb
+  intro p q hpq
+  apply hi
+  exact (boundaryInertiaMap_mulSingle M j hj hfield Q p b).trans
+    (hpq.trans (boundaryInertiaMap_mulSingle M j hj hfield Q q b).symm)
+
 include hfin in
 /-- Distinct actual coordinates meet only at one if a third place exists. -/
 theorem boundaryPlaceInertiaHom_eq_of_third

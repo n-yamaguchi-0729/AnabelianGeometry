@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.KummerTheory.RootCocycle
-import Nyll.AnabelianGeometry.KummerTheory.Conjugation
+public import Nyll.AnabelianGeometry.KummerTheory.RootCocycle
+public import Nyll.AnabelianGeometry.KummerTheory.Conjugation
 
 /-!
 # Detecting automorphisms by one radical over prescribed constants
@@ -16,6 +18,8 @@ ratios. In particular the ratio map is injective on the subgroup fixing
 the constant field. This does not identify that subgroup with geometric
 inertia; that comparison is a separate construction.
 -/
+
+public section
 
 namespace AnabelianGeometry.KummerTheory
 

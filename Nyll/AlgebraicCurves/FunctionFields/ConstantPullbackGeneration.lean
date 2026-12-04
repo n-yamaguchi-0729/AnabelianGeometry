@@ -25,6 +25,8 @@ covers, without postulating a comparison of function-field maps.
 
 @[expose] public section
 
+universe u
+
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve TopologicalSpace
@@ -35,8 +37,8 @@ namespace AlgebraicGeometry
 /-- In any actual constant pullback square, the canonical map of the
 projection and the actual new constants generate its function field. -/
 theorem constantPullback_adjoin_functionFieldMap
-    {K : Type} [Field K] (K' : Type) [Field K'] [Algebra K K']
-    {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
+    {K : Type u} [Field K] (K' : Type u) [Field K'] [Algebra K K']
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (c : X ⟶ Spec (.of K)) (p : Y ⟶ X) (q : Y ⟶ Spec (.of K'))
     (hsq : IsPullback p q c (specMap K K')) (hp : DenseRange p) :
     let _ : Algebra K' Y.functionField := (baseToFunctionField q).toAlgebra

@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.ProjectiveLine.GaloisDescent
+public import Nyll.AnabelianGeometry.ProjectiveLine.GaloisDescent
 
 /-! # Descent from Galois-equivariant labelled configurations
 
@@ -12,6 +14,8 @@ Three labels force the projective matching map itself to be Galois-equivariant.
 This removes equivariance of the projective transformation as an independent
 input to descent; only the actual action on the source and target labels enters.
 -/
+
+public section
 
 noncomputable section
 

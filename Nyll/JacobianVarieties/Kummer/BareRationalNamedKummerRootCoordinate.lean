@@ -9,7 +9,7 @@ module
 public import Nyll.SchemeTheory.FunctionFields.RatFuncScalarAction
 public import Nyll.AlgebraicCurves.Models.Rational.PuncturedProjectiveLineOriginalFields
 public import Nyll.JacobianVarieties.Kummer.NamedKummerCoefficientRootCoordinate
-public import Nyll.AnabelianGeometry.WeightFiltration.BareRationalConfigurationCuspRecognition
+public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurations.BareRationalConfigurationCuspRecognition
 
 /-! # Retaining the same root coordinate at the original bare point
 

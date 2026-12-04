@@ -5,8 +5,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.AnabelianGeometry.WeightFiltration.BareRationalCuspDecompositionProjection
-public import Nyll.AnabelianGeometry.WeightFiltration.BareRationalCuspDecomposition
+public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurations.BareRationalCuspDecompositionProjection
+public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurations.BareRationalCuspDecomposition
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticExactSequence
 
 /-! # Geometric inertia conjugators from arithmetic corrections -/

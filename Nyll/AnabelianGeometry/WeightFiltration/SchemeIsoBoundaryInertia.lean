@@ -5,8 +5,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.AnabelianGeometry.WeightFiltration.NamedSquareLiteralBaseTransport
-public import Nyll.AnabelianGeometry.WeightFiltration.NamedSquareModelInertiaCaller
+public import Nyll.AnabelianGeometry.WeightFiltration.SquareCovers.BaseChange.NamedSquareLiteralBaseTransport
+public import Nyll.AnabelianGeometry.WeightFiltration.SquareCovers.Inertia.NamedSquareModelInertiaCaller
 
 /-!
 # Actual inertia under a change of geometric scheme model

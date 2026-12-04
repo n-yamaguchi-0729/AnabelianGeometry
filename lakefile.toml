@@ -36,7 +36,7 @@ globs = [
   "Nyll.EtaleFundamentalGroups.+",
   "Nyll.EtaleCohomology.+",
   "Nyll.AbelianVarieties.+",
+  "Nyll.SawinTotallyRealTowers.+",
   "Nyll.JacobianVarieties.+",
-  "Nyll.Yamaguchi26AbfaithfulGalois.+",
   "Nyll.AnabelianGeometry.+",
 ]

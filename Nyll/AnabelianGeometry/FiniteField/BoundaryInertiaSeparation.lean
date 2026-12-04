@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.PrimeToCharResidues
-import Nyll.AnabelianGeometry.WeightFiltration.FiniteResidueSequence
-import Nyll.AlgebraicCurves.Models.Points.RationalPointExistence
+public import Nyll.AnabelianGeometry.WeightFiltration.PrimeToCharResidues
+public import Nyll.AnabelianGeometry.WeightFiltration.FiniteResidueSequence
+public import Nyll.AlgebraicCurves.Models.Points.RationalPointExistence
 
 /-!
 # Distinct original boundary inertia images in positive characteristic
@@ -16,6 +18,8 @@ A residue vector supported at two boundary points proves nontriviality; a
 third point separates any two images after full geometric abelianization.
 No tame quotient or characteristic-zero inertia parametrization is used.
 -/
+
+public section
 
 noncomputable section
 

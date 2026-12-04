@@ -1,0 +1,24 @@
+module
+
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.AffineGeometricCurveNumerics
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.AffineGeometricKernelCenter
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.CenterFree
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.CenterFreeExtension
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.CurveArithmeticKernelRigidity
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.GeometricInnerRestriction
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.GeometricTameConjugation
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.GeometricTameKernelComparison
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.KernelRigidity
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.OuterCentralizerExtension
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.OuterCentralizerRestriction
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.OpenOuterGaloisAction
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.PeripheralArithmeticExtension
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.MarkedPeripheralArithmeticExtension
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.RankTwoPeripheralArithmeticExtension
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.GeometricKernel.GeometricAbelianPeripheralExtension

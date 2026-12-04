@@ -9,7 +9,7 @@ module
 public import Nyll.SchemeTheory.LocalGeometry.RationalSectionCenters
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusClosureComparison
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ConstantBaseChangeCompactification
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.FiniteGenusZeroModel
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.FiniteGenusZeroModel
 public import Nyll.AlgebraicCurves.Models.Rational.RationalBoundaryConfigurationIso
 public import Nyll.AlgebraicCurves.Models.Sections.RationalSectionBoundaryPlace
 public import Nyll.AlgebraicCurves.Models.Construction.CurveIsIntegral

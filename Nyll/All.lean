@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.All
+module
+
+public import Nyll.AnabelianGeometry.All
 
 /-!
 Public entry point for the primary libraries of this extract.

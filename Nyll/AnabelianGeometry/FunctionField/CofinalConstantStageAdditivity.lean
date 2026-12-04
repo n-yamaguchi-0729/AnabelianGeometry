@@ -16,7 +16,7 @@ public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.Restri
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.GeometricRestrictedRayTransitions
 public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.GeometricArtinTransitionOrders
 public import Nyll.SchemeTheory.FunctionFields.FiniteConstantFieldIso
-public import Nyll.AnabelianGeometry.FunctionField.TamagawaAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.PrincipalUnitAdditivity
 public import Mathlib.Data.Set.Card
 
 /-!

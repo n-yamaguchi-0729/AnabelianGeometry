@@ -1,25 +1,28 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.ProjectiveLine.InversionRigidity
-import Nyll.AnabelianGeometry.ProjectiveLine.FieldMap
-import Nyll.AnabelianGeometry.ProjectiveLine.ConfigurationScalarExtension
-import Nyll.AnabelianGeometry.ProjectiveLine.ProjectiveRigidity
-import Nyll.AnabelianGeometry.ProjectiveLine.LinearFieldMap
-import Nyll.AnabelianGeometry.ProjectiveLine.GaloisDescent
-import Nyll.AnabelianGeometry.ProjectiveLine.ConfigurationGaloisDescent
-import Nyll.AnabelianGeometry.ProjectiveLine.RatFuncAutomorphism
-import Nyll.AnabelianGeometry.ProjectiveLine.SchemeRigidity
-import Nyll.AnabelianGeometry.ProjectiveLine.SemilinearConfigurationRigidity
-import Nyll.AnabelianGeometry.ProjectiveLine.MultiplicativeRigidity
-import Nyll.AnabelianGeometry.ProjectiveLine.ComplexConfiguration
-import Nyll.AnabelianGeometry.ProjectiveLine.EmbeddedMultiplicativeRigidity
-import Nyll.AnabelianGeometry.ProjectiveLine.CharacteristicZeroConfiguration
-import Nyll.AnabelianGeometry.ProjectiveLine.SchemeOpenRestriction
-import Nyll.AnabelianGeometry.ProjectiveLine.ActualSquareRootValueRatio
-import Nyll.AnabelianGeometry.ProjectiveLine.SamePunctureFourCyclicClasses
-import Nyll.AnabelianGeometry.ProjectiveLine.SameLiftedCrossRatioRigidity
-import Nyll.AnabelianGeometry.ProjectiveLine.LinearSchemeScalarExtension
+public import Nyll.AnabelianGeometry.ProjectiveLine.InversionRigidity
+public import Nyll.AnabelianGeometry.ProjectiveLine.FieldMap
+public import Nyll.AnabelianGeometry.ProjectiveLine.ConfigurationScalarExtension
+public import Nyll.AnabelianGeometry.ProjectiveLine.ProjectiveRigidity
+public import Nyll.AnabelianGeometry.ProjectiveLine.LinearFieldMap
+public import Nyll.AnabelianGeometry.ProjectiveLine.GaloisDescent
+public import Nyll.AnabelianGeometry.ProjectiveLine.ConfigurationGaloisDescent
+public import Nyll.AnabelianGeometry.ProjectiveLine.RatFuncAutomorphism
+public import Nyll.AnabelianGeometry.ProjectiveLine.SchemeRigidity
+public import Nyll.AnabelianGeometry.ProjectiveLine.SemilinearConfigurationRigidity
+public import Nyll.AnabelianGeometry.ProjectiveLine.MultiplicativeRigidity
+public import Nyll.AnabelianGeometry.ProjectiveLine.ComplexConfiguration
+public import Nyll.AnabelianGeometry.ProjectiveLine.EmbeddedMultiplicativeRigidity
+public import Nyll.AnabelianGeometry.ProjectiveLine.CharacteristicZeroConfiguration
+public import Nyll.AnabelianGeometry.ProjectiveLine.SchemeOpenRestriction
+public import Nyll.AnabelianGeometry.ProjectiveLine.ActualSquareRootValueRatio
+public import Nyll.AnabelianGeometry.ProjectiveLine.SamePunctureFourCyclicClasses
+public import Nyll.AnabelianGeometry.ProjectiveLine.SameLiftedCrossRatioRigidity
+public import Nyll.AnabelianGeometry.ProjectiveLine.LinearSchemeScalarExtension
+public import Nyll.AnabelianGeometry.ProjectiveLine.RationalConfigurationArithmeticFirst

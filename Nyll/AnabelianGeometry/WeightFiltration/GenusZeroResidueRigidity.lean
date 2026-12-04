@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.WeightFiltration.OpenCurveCohomologyExactness
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.GenusZeroFundamentalGroup
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.GenusZeroFundamentalGroup
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1Comparison
 
 /-! # Residue rigidity on genus-zero open curves -/

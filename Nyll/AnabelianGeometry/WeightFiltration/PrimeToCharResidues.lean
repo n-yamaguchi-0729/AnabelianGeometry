@@ -4,9 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.PrimeToCharInertia
-import Nyll.AnabelianGeometry.WeightFiltration.FiniteCohomologyPlaceInertia
-import Nyll.AnabelianGeometry.WeightFiltration.ResidueKernelCharacters
+module
+
+public import Nyll.AnabelianGeometry.WeightFiltration.PrimeToCharInertia
+public import Nyll.AnabelianGeometry.WeightFiltration.FiniteCohomologyPlaceInertia
+public import Nyll.AnabelianGeometry.WeightFiltration.ResidueKernelCharacters
 
 /-!
 # Prime-to-characteristic residues and actual proper H¹
@@ -18,6 +20,8 @@ inertia groups in positive characteristic. Intrinsic recognition of these
 groups from Frobenius is a separate step.
 
 -/
+
+public section
 
 noncomputable section
 

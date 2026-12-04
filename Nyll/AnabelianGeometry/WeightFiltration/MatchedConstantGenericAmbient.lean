@@ -22,8 +22,10 @@ open AlgebraicGeometry.FiniteEtale
 
 namespace AnabelianGeometry.WeightFiltration
 
+universe u
+
 theorem algebraicCoefficient_specMap_isIntegral
-    (E κ : Type) [Field E] [Field κ] [Algebra E κ] [Algebra.IsAlgebraic E κ] :
+    (E κ : Type u) [Field E] [Field κ] [Algebra E κ] [Algebra.IsAlgebraic E κ] :
     IsIntegralHom (Spec.map (CommRingCat.ofHom (algebraMap E κ))) := by
   rw [IsIntegralHom.SpecMap_iff]
   exact algebraMap_isIntegral_iff.mpr inferInstance
@@ -143,4 +145,3 @@ theorem exists_matchedConstant_genericAmbient
   exact ⟨hfst, hsnd⟩
 
 end AnabelianGeometry.WeightFiltration
-

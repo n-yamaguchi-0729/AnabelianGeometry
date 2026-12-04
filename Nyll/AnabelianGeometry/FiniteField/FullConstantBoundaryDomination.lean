@@ -121,8 +121,8 @@ theorem geometricBoundary_card_eq_of_recovered_model
 /-- Actual finite étale domination supplies compatible full constants and
 preserves the geometric boundary of the dominated finite-constant cover.
 The original scheme, map to the ground curve and generic source are retained. -/
-theorem exists_fullConstants_boundary_domination
-    (k L κ : Type) [Field k] [Finite k] [Field L] [Field κ] [IsAlgClosed κ]
+theorem exists_fullConstants_boundary_domination_of_perfectField
+    (k L κ : Type) [Field k] [PerfectField k] [Field L] [Field κ] [IsAlgClosed κ]
     [Algebra k L] [FiniteDimensional k L]
     [Algebra k κ] [Algebra L κ] [IsScalarTower k L κ]
     {C : Scheme} [IsIntegral C] (c : C ⟶ Spec (.of k))
@@ -136,7 +136,7 @@ theorem exists_fullConstants_boundary_domination
       let : Algebra k B.left.functionField :=
         (baseToFunctionField (C := B.left) (B.hom ≫ c)).toAlgebra
       let E := algebraicClosure k B.left.functionField
-      Finite E ∧ ∃ (cE : B.left ⟶ Spec (.of E)) (σ : E →ₐ[k] κ),
+      Module.Finite k E ∧ ∃ (cE : B.left ⟶ Spec (.of E)) (σ : E →ₐ[k] κ),
         cE ≫ Spec.map (CommRingCat.ofHom (algebraMap k E)) = B.hom ≫ c ∧
         IsProper cE ∧ SmoothOfRelativeDimension 1 cE ∧ GeometricallyIntegral cE ∧
         B.left.fromSpecStalk (genericPoint B.left) ≫ cE =
@@ -162,12 +162,11 @@ theorem exists_fullConstants_boundary_domination
     change (t ≫ cL) ≫ Spec.map (CommRingCat.ofHom (algebraMap k L)) = B.hom ≫ c
     rw [Category.assoc, hcL, ← Category.assoc, ht]
   obtain ⟨hfinite, cModel, φ, σ, hbase, hproper, hsmooth, hgeom, hgeneric, hstruct, hcoeff⟩ :=
-    M.exists_fullConstants_structure_compatible (κ := κ) (t ≫ cL) htL
+    M.exists_fullConstants_structure_compatible_of_perfectField (κ := κ) (t ≫ cL) htL
   let cE : B.left ⟶ Spec (.of E) := cModel
   have hcEproper : IsProper cE := hproper
   have hcEsmooth : SmoothOfRelativeDimension 1 cE := hsmooth
   have hcEgeom : GeometricallyIntegral cE := hgeom
-  have : Finite E := hfinite
   have hgeneric' : B.left.fromSpecStalk (genericPoint B.left) ≫ cE =
       Spec.map (CommRingCat.ofHom (algebraMap E B.left.functionField)) := by
     change (Spec.map (CommRingCat.ofHom (RingHom.id B.left.functionField)) ≫
@@ -186,5 +185,37 @@ theorem exists_fullConstants_boundary_domination
     exact hcoeff a
   exact boundaryCard_le_of_cover_domination_constant_rebase k E L κ c B A cE cL
     hbase hcL t ht (Spec.map (CommRingCat.ofHom φ.toRingHom)) hcoeffSpec hstruct U hU
+/-- Over a finite base the same domination has finite full constants. -/
+theorem exists_fullConstants_boundary_domination
+    (k L κ : Type) [Field k] [Finite k] [Field L] [Field κ] [IsAlgClosed κ]
+    [Algebra k L] [FiniteDimensional k L]
+    [Algebra k κ] [Algebra L κ] [IsScalarTower k L κ]
+    {C : Scheme} [IsIntegral C] (c : C ⟶ Spec (.of k))
+    [IsProper c] [SmoothOfRelativeDimension 1 c]
+    (B A : AlgebraicGeometry.FiniteEtale C) [IsConnected B]
+    (cL : A.left ⟶ Spec (.of L)) [GeometricallyIntegral cL]
+    (hcL : cL ≫ Spec.map (CommRingCat.ofHom (algebraMap k L)) = A.hom ≫ c)
+    (t : B.left ⟶ A.left) (ht : t ≫ A.hom = B.hom)
+    (U : C.Opens) (hU : (U : Set C).Nonempty) :
+    ∃ (_ : IsIntegral B.left),
+      let : Algebra k B.left.functionField :=
+        (baseToFunctionField (C := B.left) (B.hom ≫ c)).toAlgebra
+      let E := algebraicClosure k B.left.functionField
+      Finite E ∧ ∃ (cE : B.left ⟶ Spec (.of E)) (σ : E →ₐ[k] κ),
+        cE ≫ Spec.map (CommRingCat.ofHom (algebraMap k E)) = B.hom ≫ c ∧
+        IsProper cE ∧ SmoothOfRelativeDimension 1 cE ∧ GeometricallyIntegral cE ∧
+        B.left.fromSpecStalk (genericPoint B.left) ≫ cE =
+          Spec.map (CommRingCat.ofHom (algebraMap E B.left.functionField)) ∧
+        let : Algebra E κ := σ.toRingHom.toAlgebra
+        Nat.card (GeometricBoundaryPoint L κ cL (A.hom ⁻¹ᵁ U).ι) ≤
+          Nat.card (GeometricBoundaryPoint E κ cE (B.hom ⁻¹ᵁ U).ι) := by
+  obtain ⟨hIntegral, hModel⟩ :=
+    exists_fullConstants_boundary_domination_of_perfectField k L κ c B A cL hcL t ht U hU
+  refine ⟨hIntegral, ?_⟩
+  intro coefficient E
+  obtain ⟨hE, h⟩ := hModel
+  let : Module.Finite k E := hE
+  exact ⟨Module.finite_of_finite k, h⟩
+
 
 end AnabelianGeometry.FiniteField

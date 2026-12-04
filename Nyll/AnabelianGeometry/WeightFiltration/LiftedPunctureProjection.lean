@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.FunctionFields.RatFuncScalarAction
-public import Nyll.AnabelianGeometry.WeightFiltration.BareRationalConfigurationPunctureEquiv
+public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurations.BareRationalConfigurationPunctureEquiv
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.MatchedFiberCoverGroupTransport
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PointedCoverInjectivity
 public import Nyll.AlgebraicCurves.FunctionFields.Rational.InstIsCurveOverRatFunc

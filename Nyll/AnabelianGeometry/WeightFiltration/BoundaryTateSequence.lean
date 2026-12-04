@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertiaRelations
-import Nyll.JacobianVarieties.Kummer.AbelJacobiTate
-import Nyll.AlgebraicCurves.Geometry.Picard.Representability.AbelJacobiPicardRepresentability
-import Nyll.ProCGroups.Abelian.FullTateModule
+public import Nyll.AnabelianGeometry.WeightFiltration.BoundaryInertiaRelations
+public import Nyll.JacobianVarieties.Kummer.AbelJacobiTate
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.AbelJacobiPicardRepresentability
+public import Nyll.ProCGroups.Abelian.FullTateModule
 
 /-!
 # The actual geometric boundary sequence with full Tate endpoint
@@ -17,6 +19,8 @@ Tate equivalence, already proved by finite-character duality. The previously
 proved inertia image and diagonal relation give the exact sequence without
 constructing a second comparison.
 -/
+
+public section
 
 noncomputable section
 

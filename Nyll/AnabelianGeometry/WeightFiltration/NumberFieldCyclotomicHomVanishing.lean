@@ -1,15 +1,17 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.NumberFieldGoodModel
-import Nyll.AnabelianGeometry.WeightFiltration.AdicPicardWeightSeparation
-import Nyll.AnabelianGeometry.WeightFiltration.CyclotomicHomCoordinates
-import Nyll.AnabelianGeometry.WeightFiltration.GaloisCoefficientRestriction
-import Nyll.JacobianVarieties.Picard.Points.ActualPicardPointGeometry
-import Nyll.AbelianVarieties.Reduction.GoodModelPointComparison
+public import Nyll.AnabelianGeometry.WeightFiltration.NumberFieldGoodModel
+public import Nyll.AnabelianGeometry.WeightFiltration.AdicPicardWeightSeparation
+public import Nyll.AnabelianGeometry.WeightFiltration.CyclotomicHomCoordinates
+public import Nyll.AnabelianGeometry.WeightFiltration.GaloisCoefficientRestriction
+public import Nyll.JacobianVarieties.Picard.Points.ActualPicardPointGeometry
+public import Nyll.AbelianVarieties.Reduction.GoodModelPointComparison
 
 /-!
 # No cyclotomic homomorphism into the actual number-field Jacobian Tate module
@@ -20,6 +22,8 @@ formula and weight separation on this restriction. Actual coefficient and
 model maps return the vanishing to the original coordinate. No Weil weight
 bound, common good place for all n, or scalar action on the full source is used.
 -/
+
+public section
 
 noncomputable section
 

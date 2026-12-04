@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Models.Charts.NotIsAffineProper
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCoverH1Numerics
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.OpenCoverH1Numerics
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CoverCohomologyTransport
 public import Nyll.JacobianVarieties.Kummer.FiniteH1Cardinality
 public import Nyll.JacobianVarieties.Kummer.OpenFiniteH1Cardinality

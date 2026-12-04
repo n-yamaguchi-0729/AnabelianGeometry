@@ -1,16 +1,18 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.WeilPairing.FiniteFieldNondegeneracy
-import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusFixed
-import Nyll.JacobianVarieties.Picard.Points.ActualPicardPointGeometry
-import Nyll.JacobianVarieties.Picard.Torsion.TorsionAlgebraicPoints
-import Nyll.AnabelianGeometry.WeightFiltration.FrobeniusFixedTate
-import Nyll.AnabelianGeometry.WeightFiltration.FiniteTorsionCoefficients
-import Nyll.ProCGroups.Abelian.RestrictedTatePairingWeights
+public import Nyll.JacobianVarieties.WeilPairing.FiniteFieldNondegeneracy
+public import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusFixed
+public import Nyll.JacobianVarieties.Picard.Points.ActualPicardPointGeometry
+public import Nyll.JacobianVarieties.Picard.Torsion.TorsionAlgebraicPoints
+public import Nyll.AnabelianGeometry.WeightFiltration.FrobeniusFixedTate
+public import Nyll.AnabelianGeometry.WeightFiltration.FiniteTorsionCoefficients
+public import Nyll.ProCGroups.Abelian.RestrictedTatePairingWeights
 
 /-!
 # Prime-to-characteristic Frobenius separation on the actual Jacobian
@@ -24,6 +26,8 @@ This supplies weight separation for a pointed curve's represented Jacobian;
 identifying the intrinsic proper H¹ part of the mixed group remains separate.
 
 -/
+
+public section
 
 noncomputable section
 

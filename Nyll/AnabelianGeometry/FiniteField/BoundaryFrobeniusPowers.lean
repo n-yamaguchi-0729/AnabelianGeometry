@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.FiniteField.BoundaryCoefficientPeriod
-public import Nyll.AnabelianGeometry.FiniteField.OpenKummerSemilinearPullback
+public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.OpenKummerSemilinearPullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1IsomorphismPullback
 
 /-!

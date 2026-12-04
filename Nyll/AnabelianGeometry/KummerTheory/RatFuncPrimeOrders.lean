@@ -1,13 +1,17 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.KummerTheory.RatFuncSquareClasses
-import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
+public import Nyll.AnabelianGeometry.KummerTheory.RatFuncSquareClasses
+public import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
 
 /-! # Polynomial multiplicities are the actual finite-place orders -/
+
+public section
 
 noncomputable section
 open Polynomial UniqueFactorizationMonoid AlgebraicCurve

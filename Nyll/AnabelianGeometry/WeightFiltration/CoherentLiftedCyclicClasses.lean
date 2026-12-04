@@ -5,7 +5,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.AnabelianGeometry.WeightFiltration.BareRationalCrossRatioWithInertia
+public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurations.BareRationalCrossRatioWithInertia
 
 /-! # Cyclic cross ratios for a prescribed coherent puncture equivalence
 

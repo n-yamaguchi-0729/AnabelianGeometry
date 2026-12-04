@@ -42,7 +42,7 @@ local instance placeBaseAmbientTower : IsScalarTower v.toValuationSubring F Ω :
 
 /-- Constants act on the ambient field through the valuation ring. -/
 theorem placeConstantAmbientTower
-    {κ F Ω : Type} [Field κ] [Field F] [Field Ω]
+    {κ F Ω : Type u} [Field κ] [Field F] [Field Ω]
     [Algebra κ F] [Algebra F Ω] [Algebra κ Ω]
     [IsScalarTower κ F Ω] (p : Place κ F) :
     IsScalarTower κ p.toValuationSubring Ω := by

@@ -1,0 +1,21 @@
+module
+
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.AffineGaloisDescent
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.AffineGeometricGaloisEquivariance
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.DescendedCoverAbelianAgreement
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.DescendedSchemeIsoGeometricComparison
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.FiniteGaloisDescent
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.FpqcIsomorphismDescent
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.GaloisCechDescent
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.GeometricAbelianCoverDescent
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.GeometricGaloisDescent
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.OpenBaseChange
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.ProjectiveBoundaryDescent
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.ProjectiveModelEquivariance
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.Descent.SemilinearProjectiveDescent

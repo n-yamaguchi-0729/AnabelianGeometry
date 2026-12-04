@@ -8,7 +8,7 @@ module
 
 public import Nyll.AnabelianGeometry.KummerTheory.NumberFieldPowerSeparation
 public import Nyll.GaloisCohomology.Kummer.Concrete.RootCharacters
-public import Nyll.Yamaguchi26AbfaithfulGalois.Theorem6Dot7FieldSlimExamples
+public import Nyll.GaloisCohomology.FieldTheory.AbFaithfulness.TorallyKummerFaithful
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Nyll.ClassFieldTheory.AlgebraicNumberTheory.SUnit.Rank
@@ -30,7 +30,7 @@ is made here.
 
 noncomputable section
 
-open _root_.KummerTheory Yamaguchi26AbfaithfulGalois
+open _root_.KummerTheory AbFaithfulness
 
 namespace AnabelianGeometry.KummerTheory
 

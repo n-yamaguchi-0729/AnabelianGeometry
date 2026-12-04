@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.CoefficientInverseSystems
-import Nyll.AnabelianGeometry.WeightFiltration.FiniteCurveCohomology
-import Nyll.ProCGroups.InverseSystems.CompatibilityAndSurjectivity
+public import Nyll.AnabelianGeometry.WeightFiltration.CoefficientInverseSystems
+public import Nyll.AnabelianGeometry.WeightFiltration.FiniteCurveCohomology
+public import Nyll.ProCGroups.InverseSystems.CompatibilityAndSurjectivity
 
 /-!
 # The inverse system of geometric residue maps
@@ -15,6 +17,8 @@ Geometric restriction and boundary residues commute with every coefficient
 transition. Compactness of actual finite cohomology gives surjectivity on
 compatible boundary families.
 -/
+
+@[expose] public section
 
 noncomputable section
 

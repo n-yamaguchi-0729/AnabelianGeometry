@@ -8,8 +8,8 @@ module
 
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProPrimePowerCover
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AbelianityClassification
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCoverH1Degree
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCoverH1Numerics
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperCoverH1Degree
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.OpenCoverH1Numerics
 public import Nyll.ProCGroups.ProC.MaximalQuotients.ResidualEquivalence
 public import Mathlib.Tactic.Linarith
 

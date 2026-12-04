@@ -168,13 +168,13 @@ theorem exists_fullConstants_structure
 compatibly with an existing algebraic constant-field structure. Both the
 intermediate embedding and its compatibility with the actual scheme map
 are constructed from the original generic source. -/
-theorem exists_fullConstants_structure_compatible
-    {k F L κ : Type} [Field k] [Finite k] [Field F] [Algebra k F]
+theorem exists_fullConstants_structure_compatible_of_perfectField
+    {k F L κ : Type} [Field k] [PerfectField k] [Field F] [Algebra k F]
     [Field L] [Algebra k L] [Algebra.IsAlgebraic k L]
     [Field κ] [IsAlgClosed κ] [Algebra k κ] [Algebra L κ] [IsScalarTower k L κ]
     (M : CurveModel k F) (cL : M.C ⟶ Spec (.of L))
     (hcL : cL ≫ Spec.map (CommRingCat.ofHom (algebraMap k L)) = M.toBase) :
-    Finite (algebraicClosure k F) ∧
+    Module.Finite k (algebraicClosure k F) ∧
       ∃ (cE : M.C ⟶ Spec (.of (algebraicClosure k F)))
         (φ : L →ₐ[k] algebraicClosure k F) (σ : algebraicClosure k F →ₐ[k] κ),
         cE ≫ Spec.map (CommRingCat.ofHom (algebraMap k (algebraicClosure k F))) =
@@ -186,9 +186,8 @@ theorem exists_fullConstants_structure_compatible
         cL = cE ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) ∧
         ∀ a : L, σ (φ a) = algebraMap L κ a := by
   obtain ⟨hfinite, cE, hbase, hproper, hsmooth, hgeom, hgeneric⟩ :=
-    M.exists_fullConstants_structure
+    M.exists_fullConstants_structure_of_perfectField
   let E := algebraicClosure k F
-  have : Finite E := hfinite
   let bM : CommRingCat.of k ⟶ M.C.functionField :=
     CommRingCat.ofHom (baseToFunctionField M.toBase)
   let iM : M.C.functionField ⟶ CommRingCat.of F :=
@@ -219,10 +218,34 @@ theorem exists_fullConstants_structure_compatible
   let : Algebra L E := φ.toRingHom.toAlgebra
   have : IsScalarTower k L E :=
     IsScalarTower.of_algebraMap_eq (fun a => (φ.commutes a).symm)
+  let : Algebra.IsAlgebraic L E := Algebra.IsAlgebraic.tower_top (K := k) L
   let ψ : E →ₐ[L] κ := IsAlgClosed.lift
   let σ : E →ₐ[k] κ := ψ.restrictScalars k
   refine ⟨hfinite, cE, φ, σ, hbase, hproper, hsmooth, hgeom, hgeneric, hφ, ?_⟩
   intro a
   exact ψ.commutes a
+
+/-- Over a finite base the same compatible full constants form a finite field. -/
+theorem exists_fullConstants_structure_compatible
+    {k F L κ : Type} [Field k] [Finite k] [Field F] [Algebra k F]
+    [Field L] [Algebra k L] [Algebra.IsAlgebraic k L]
+    [Field κ] [IsAlgClosed κ] [Algebra k κ] [Algebra L κ] [IsScalarTower k L κ]
+    (M : CurveModel k F) (cL : M.C ⟶ Spec (.of L))
+    (hcL : cL ≫ Spec.map (CommRingCat.ofHom (algebraMap k L)) = M.toBase) :
+    Finite (algebraicClosure k F) ∧
+      ∃ (cE : M.C ⟶ Spec (.of (algebraicClosure k F)))
+        (φ : L →ₐ[k] algebraicClosure k F) (σ : algebraicClosure k F →ₐ[k] κ),
+        cE ≫ Spec.map (CommRingCat.ofHom (algebraMap k (algebraicClosure k F))) =
+          M.toBase ∧
+        IsProper cE ∧ SmoothOfRelativeDimension 1 cE ∧ GeometricallyIntegral cE ∧
+        (Spec.map (CommRingCat.ofHom M.ffEquiv.symm.toRingHom) ≫
+          M.C.fromSpecStalk (genericPoint M.C)) ≫ cE =
+            Spec.map (CommRingCat.ofHom (algebraMap (algebraicClosure k F) F)) ∧
+        cL = cE ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) ∧
+        ∀ a : L, σ (φ a) = algebraMap L κ a := by
+  obtain ⟨hE, h⟩ := M.exists_fullConstants_structure_compatible_of_perfectField (κ := κ) cL hcL
+  let : Module.Finite k (algebraicClosure k F) := hE
+  exact ⟨Module.finite_of_finite k, h⟩
+
 
 end AlgebraicCurve.CurveModel

@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.RationalCuspDecompositionConstants
+module
+
+public import Nyll.EtaleFundamentalGroups.Inertia.RationalCuspDecompositionConstants
 
 /-! # Constants at a closed, not necessarily rational, cusp
 
@@ -13,6 +15,8 @@ constant embedding. The decomposition group has precisely the constant
 restrictions fixing that residue embedding. Algebraicity of the original
 residue field is the usual closed-point hypothesis; rationality is not used.
 -/
+
+@[expose] public section
 
 noncomputable section
 open SchemeTheory

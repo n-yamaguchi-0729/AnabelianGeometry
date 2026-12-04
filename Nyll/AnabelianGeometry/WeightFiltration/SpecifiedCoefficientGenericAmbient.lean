@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.MatchedConstantGenericAmbient
-import Nyll.AnabelianGeometry.WeightFiltration.MatchedGenericArithmeticCoefficient
+public import Nyll.AnabelianGeometry.WeightFiltration.MatchedConstantGenericAmbient
+public import Nyll.AnabelianGeometry.WeightFiltration.MatchedGenericArithmeticCoefficient
 
 /-! # A geometric generic point retaining its specified coefficient embedding
 
@@ -14,6 +16,8 @@ Integral extension of constants forces the lift of the original generic point
 to be generic. Factoring that point gives the actual geometric function-field
 embedding, without making a new choice of coefficient embedding.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,19 +1,21 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.FunctionField.All
-import Nyll.AnabelianGeometry.GeometricFundamentalGroup.All
-import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.All
-import Nyll.AnabelianGeometry.ProjectiveLine.All
-import Nyll.AnabelianGeometry.KummerTheory.All
-import Nyll.AnabelianGeometry.CuspidalInertia.All
-import Nyll.AnabelianGeometry.GaloisRepresentations.All
-import Nyll.AnabelianGeometry.WeightFiltration.All
-
-import Nyll.AnabelianGeometry.FiniteField.All
+public import Nyll.AnabelianGeometry.FunctionField.All
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.All
+public import Nyll.AnabelianGeometry.ArithmeticIsomorphisms.All
+public import Nyll.AnabelianGeometry.ProjectiveLine.All
+public import Nyll.AnabelianGeometry.KummerTheory.All
+public import Nyll.AnabelianGeometry.CuspidalInertia.All
+public import Nyll.AnabelianGeometry.GaloisRepresentations.All
+public import Nyll.AnabelianGeometry.WeightFiltration.All
+public import Nyll.AnabelianGeometry.FiniteField.All
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.All
 
 /-!
 # Anabelian geometry

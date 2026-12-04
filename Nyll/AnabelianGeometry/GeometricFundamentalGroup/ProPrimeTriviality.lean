@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProPrimeRecovery
-import Nyll.AnabelianGeometry.GeometricFundamentalGroup.TrivialityClassification
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProPrimeRecovery
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.TrivialityClassification
 
 /-! # Triviality of the actual maximal pro-prime geometric quotient
 
@@ -13,6 +15,8 @@ A single prime already detects the same two trivial cases as the full
 geometric group. The converse uses an actual nonzero finite H¹ character,
 rather than assuming a presentation of the geometric group.
 -/
+
+public section
 
 noncomputable section
 

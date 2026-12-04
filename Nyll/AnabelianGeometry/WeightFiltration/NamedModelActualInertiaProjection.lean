@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.EtaleFundamentalGroups.Inertia.ConnectedCoverActualInertia
-import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedMaps
+public import Nyll.EtaleFundamentalGroups.Inertia.ConnectedCoverActualInertia
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedMaps
 
 /-! # The same localized inertia projects through its actual named model
 
@@ -14,6 +16,8 @@ The original w fixes the ambient algebra, original contracted prime P and
 localized prime q. The theorem maps that very subgroup through J, without
 replacing it by a fresh rational boundary prime.
 -/
+
+public section
 noncomputable section
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory

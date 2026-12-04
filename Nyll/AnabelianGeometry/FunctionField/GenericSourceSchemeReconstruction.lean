@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AnabelianGeometry.FunctionField.TamagawaSchemeReconstruction
+public import Nyll.AnabelianGeometry.FunctionField.CurveModelsFromMultiplicativeMap
 public import Nyll.EtaleFundamentalGroups.Inertia.GenericSourceCurveModelPlaces
 public import Nyll.EtaleFundamentalGroups.Inertia.OpenSourceBoundaryPlaces
 

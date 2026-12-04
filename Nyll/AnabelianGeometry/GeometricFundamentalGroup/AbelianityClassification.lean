@@ -8,9 +8,9 @@ module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.TrivialityClassification
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.LaurentProfiniteIntegers
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurveSlim
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurveSlim
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.LaurentProfiniteIntegers
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperCurveSlim
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.OpenCurveSlim
 public import Nyll.JacobianVarieties.Albanese.GenusOneAbelJacobiIsomorphism
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianTateComparison
 

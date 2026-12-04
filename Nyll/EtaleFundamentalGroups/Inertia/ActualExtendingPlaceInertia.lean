@@ -53,11 +53,11 @@ attribute [local instance]
 exactly a conjugate of the original base inertia intersected with the actual
 cover-group image. The conjugator is the image of the retained prime translate. -/
 theorem connectedCover_actualExtendingPlaceInertia_image
-    {U : Scheme} [IsIntegral U] [IsNormalIntegral U]
+    {U : Scheme.{u}} [IsIntegral U] [IsNormalIntegral U]
     [IsLocallyNoetherian U] [ConnectedSpace U]
-    (Ω : Type) [Field Ω] [Algebra U.functionField Ω]
+    (Ω : Type u) [Field Ω] [Algebra U.functionField Ω]
     [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-    {k : Type} [Field k] [Algebra k U.functionField]
+    {k : Type u} [Field k] [Algebra k U.functionField]
     (v : Place k U.functionField)
     (Q : Ideal (integralClosure v.toValuationSubring Ω)) [Q.IsMaximal]
     (W : FiniteEtale U) [IsConnected W]

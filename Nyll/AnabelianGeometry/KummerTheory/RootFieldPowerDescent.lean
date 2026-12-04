@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.KummerTheory.RootFieldPowerClasses
-import Nyll.AnabelianGeometry.KummerTheory.CyclotomicPowerDescent
+public import Nyll.AnabelianGeometry.KummerTheory.RootFieldPowerClasses
+public import Nyll.AnabelianGeometry.KummerTheory.CyclotomicPowerDescent
 
 /-!
 # Descending a relation detected by root fields
@@ -15,6 +17,8 @@ the base to a field containing the roots of unity. A central cyclotomic
 automorphism then gives an explicit power relation over the original base.
 The exponent loss is displayed in the conclusion, not discarded.
 -/
+
+public section
 
 noncomputable section
 

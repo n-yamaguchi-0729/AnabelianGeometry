@@ -5,7 +5,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.AnabelianGeometry.WeightFiltration.BareRationalCuspDecomposition
+public import Nyll.AnabelianGeometry.WeightFiltration.RationalConfigurations.BareRationalCuspDecomposition
 
 /-! # Decomposition transport for the already fixed arithmetic witnesses
 

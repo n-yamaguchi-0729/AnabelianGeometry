@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.FiniteCoefficientTransitions
-import Nyll.ProCGroups.InverseSystems.Basic
-import Nyll.JacobianVarieties.Kummer.BoundaryResidueCardinality
+public import Nyll.AnabelianGeometry.WeightFiltration.FiniteCoefficientTransitions
+public import Nyll.ProCGroups.InverseSystems.Basic
+public import Nyll.JacobianVarieties.Kummer.BoundaryResidueCardinality
 
 /-!
 # Divisibility-indexed cohomology and boundary systems
@@ -14,6 +16,8 @@ import Nyll.JacobianVarieties.Kummer.BoundaryResidueCardinality
 The index order is divisibility of positive exponents. Each stage carries
 the discrete topology, and each transition is the actual coefficient map.
 -/
+
+@[expose] public section
 
 noncomputable section
 

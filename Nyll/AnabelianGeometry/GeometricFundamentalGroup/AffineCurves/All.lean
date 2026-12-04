@@ -1,0 +1,19 @@
+module
+
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.AffineLineEtaleAlgebra
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.AffineLineFundamentalGroup
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.GenusZeroPunctured
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.GenusZeroTwoPunctures
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.MultiplicativeLine.All
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.OnePunctureGenusZero
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.RationalPuncturedChart
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.RationalTwoPuncturedChart
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.TwoPuncturesFundamentalGroup
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.TwoPuncturesGenusZero
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.AffineCurves.TwoPuncturesProcyclic

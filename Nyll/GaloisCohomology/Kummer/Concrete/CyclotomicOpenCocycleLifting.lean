@@ -24,21 +24,21 @@ universe u v
 variable {K : Type u} {Ω : Type v} [Field K] [Field Ω] [Algebra K Ω]
   [IsGalois K Ω] [IsSepClosed Ω]
 
-/-- Finite cyclotomic cocycles lift on every open Galois subgroup. -/
-theorem exists_cyclotomic_cocycle_lift_open
+/-- Cyclotomic cocycles lift between prime-power depths on an open Galois subgroup. -/
+theorem exists_cyclotomic_power_cocycle_lift_open
     (p : ℕ) [Fact p.Prime] [NeZero (p : Ω)]
-    (H : OpenSubgroup Gal(Ω/K)) (k : ℕ)
-    (c : ↥(H : Subgroup Gal(Ω/K)) → ZMod (p ^ 1))
+    (H : OpenSubgroup Gal(Ω/K)) (s k : ℕ)
+    (c : ↥(H : Subgroup Gal(Ω/K)) → ZMod (p ^ s))
     (hc : ∀ σ τ : (H : Subgroup Gal(Ω/K)), c (σ * τ) = c σ +
-      ((cyclotomicCharacter Ω p σ.val.toRingEquiv : PadicInt p).toZModPow 1) * c τ)
+      ((cyclotomicCharacter Ω p σ.val.toRingEquiv : PadicInt p).toZModPow s) * c τ)
     (hlc : IsLocallyConstant c) :
-    ∃ d : ↥(H : Subgroup Gal(Ω/K)) → ZMod (p ^ (k + 1)),
+    ∃ d : ↥(H : Subgroup Gal(Ω/K)) → ZMod (p ^ (k + s)),
       IsLocallyConstant d ∧
       (∀ σ τ : (H : Subgroup Gal(Ω/K)), d (σ * τ) = d σ +
-        ((cyclotomicCharacter Ω p σ.val.toRingEquiv : PadicInt p).toZModPow (k + 1)) * d τ) ∧
+        ((cyclotomicCharacter Ω p σ.val.toRingEquiv : PadicInt p).toZModPow (k + s)) * d τ) ∧
       ∀ σ : (H : Subgroup Gal(Ω/K)),
-        ZMod.castHom (pow_dvd_pow p (by omega : 1 ≤ k + 1))
-          (ZMod (p ^ 1)) (d σ) = c σ := by
+        ZMod.castHom (pow_dvd_pow p (by omega : s ≤ k + s))
+          (ZMod (p ^ s)) (d σ) = c σ := by
   let E : IntermediateField K Ω := IntermediateField.fixedField (H : Subgroup Gal(Ω/K))
   let closedH : ClosedSubgroup Gal(Ω/K) := ⟨H.toSubgroup, H.isClosed⟩
   have hfix : E.fixingSubgroup = (H : Subgroup Gal(Ω/K)) :=
@@ -58,19 +58,36 @@ theorem exists_cyclotomic_cocycle_lift_open
     rfl
   have hei (σ : Gal(Ω/E)) : (e.symm σ).val.toRingEquiv = σ.toRingEquiv := by
     rw [← he, e.apply_symm_apply]
-  let cE : Gal(Ω/E) → ZMod (p ^ 1) := fun σ => c (e.symm σ)
+  let cE : Gal(Ω/E) → ZMod (p ^ s) := fun σ => c (e.symm σ)
   have hcE (σ τ : Gal(Ω/E)) : cE (σ * τ) = cE σ +
-      ((cyclotomicCharacter Ω p σ.toRingEquiv : PadicInt p).toZModPow 1) * cE τ := by
+      ((cyclotomicCharacter Ω p σ.toRingEquiv : PadicInt p).toZModPow s) * cE τ := by
     change c (e.symm (σ * τ)) = _
     rw [map_mul, hc, hei]
-  obtain ⟨dE, hdElc, hdE, hred⟩ := exists_cyclotomic_cocycle_lift
-    (K := E) p k cE hcE (hlc.comp_continuous e.symm.continuous)
+  obtain ⟨dE, hdElc, hdE, hred⟩ := exists_cyclotomic_power_cocycle_lift
+    (K := E) p s k cE hcE (hlc.comp_continuous e.symm.continuous)
   refine ⟨fun σ => dE (e σ), hdElc.comp_continuous e.continuous, ?_, ?_⟩
   · intro σ τ
     change dE (e (σ * τ)) = dE (e σ) +
-      ((cyclotomicCharacter Ω p σ.val.toRingEquiv : PadicInt p).toZModPow (k + 1)) * dE (e τ)
+      ((cyclotomicCharacter Ω p σ.val.toRingEquiv : PadicInt p).toZModPow (k + s)) * dE (e τ)
     rw [map_mul, hdE, he]
   · intro σ
     exact (hred (e σ)).trans (congrArg c (e.symm_apply_apply σ))
+
+/-- Finite cyclotomic cocycles lift on every open Galois subgroup. -/
+theorem exists_cyclotomic_cocycle_lift_open
+    (p : ℕ) [Fact p.Prime] [NeZero (p : Ω)]
+    (H : OpenSubgroup Gal(Ω/K)) (k : ℕ)
+    (c : ↥(H : Subgroup Gal(Ω/K)) → ZMod (p ^ 1))
+    (hc : ∀ σ τ : (H : Subgroup Gal(Ω/K)), c (σ * τ) = c σ +
+      ((cyclotomicCharacter Ω p σ.val.toRingEquiv : PadicInt p).toZModPow 1) * c τ)
+    (hlc : IsLocallyConstant c) :
+    ∃ d : ↥(H : Subgroup Gal(Ω/K)) → ZMod (p ^ (k + 1)),
+      IsLocallyConstant d ∧
+      (∀ σ τ : (H : Subgroup Gal(Ω/K)), d (σ * τ) = d σ +
+        ((cyclotomicCharacter Ω p σ.val.toRingEquiv : PadicInt p).toZModPow (k + 1)) * d τ) ∧
+      ∀ σ : (H : Subgroup Gal(Ω/K)),
+        ZMod.castHom (pow_dvd_pow p (by omega : 1 ≤ k + 1))
+          (ZMod (p ^ 1)) (d σ) = c σ :=
+  exists_cyclotomic_power_cocycle_lift_open p H 1 k c hc hlc
 
 end KummerTheory

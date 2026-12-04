@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.LiteralArithmeticBoundaryWeight
-import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticKernelEquivalence
+public import Nyll.AnabelianGeometry.WeightFiltration.LiteralArithmeticBoundaryWeight
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticKernelEquivalence
 
 /-! # Boundary weight preserved by the original arithmetic isomorphism
 
@@ -13,6 +15,8 @@ The compactifications have actual rational sections. No preservation of their
 boundary kernels, boundary points or inertia groups is assumed. The intrinsic
 cyclotomic-span theorem supplies the kernel comparison from Galois equivariance.
 -/
+
+public section
 
 noncomputable section
 open AlgebraicGeometry CategoryTheory AlgebraicGeometry.FiniteEtale

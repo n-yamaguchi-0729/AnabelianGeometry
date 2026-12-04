@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.GenericPointSurjective
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.BoundaryModelTransport
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.BoundaryModelTransport
 public import Nyll.SchemeTheory.FunctionFields.OpenImmersion
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
 public import Nyll.SchemeTheory.FunctionFields.ScalarFunctoriality

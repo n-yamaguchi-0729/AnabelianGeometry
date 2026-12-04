@@ -22,6 +22,8 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
 namespace EtaleFundamentalGroups.Inertia
+
+universe u
 open AlgebraicCurve IsDedekindDomain
 open scoped Pointwise
 open AnabelianGeometry.WeightFiltration
@@ -58,11 +60,11 @@ private theorem conjugate_projection_of_conjugate_eq
     _ = i (a * y * a⁻¹) := hmap.symm
 
 theorem connectedCover_chosenExtendingPlaceInertia_projection
-    {U : Scheme} [IsIntegral U] [IsNormalIntegral U]
+    {U : Scheme.{u}} [IsIntegral U] [IsNormalIntegral U]
     [IsLocallyNoetherian U] [ConnectedSpace U]
-    (Ω : Type) [Field Ω] [Algebra U.functionField Ω]
+    (Ω : Type u) [Field Ω] [Algebra U.functionField Ω]
     [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-    {k : Type} [Field k] [Algebra k U.functionField]
+    {k : Type u} [Field k] [Algebra k U.functionField]
     (v : Place k U.functionField)
     (Q : Ideal (integralClosure v.toValuationSubring Ω)) [Q.IsMaximal]
     (W : FiniteEtale U) [IsConnected W]

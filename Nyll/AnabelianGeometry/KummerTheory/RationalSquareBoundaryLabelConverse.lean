@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AnabelianGeometry.KummerTheory.RatFuncCoordinatePlaceUniqueness
-public import Nyll.AnabelianGeometry.WeightFiltration.QuadraticBoundaryFiniteLabels
+public import Nyll.AnabelianGeometry.WeightFiltration.QuadraticCovers.QuadraticBoundaryFiniteLabels
 public import Nyll.AlgebraicCurves.Models.Ramification.OpenBoundary
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 

@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.OpenCurveResidueRanks
-import Nyll.JacobianVarieties.Kummer.OpenFiniteH1Cardinality
+public import Nyll.AnabelianGeometry.WeightFiltration.OpenCurveResidueRanks
+public import Nyll.JacobianVarieties.Kummer.OpenFiniteH1Cardinality
 
 /-!
 # Finiteness of actual curve cohomology
@@ -13,6 +15,8 @@ import Nyll.JacobianVarieties.Kummer.OpenFiniteH1Cardinality
 The finite-coefficient cohomology groups are finite for both empty and
 nonempty boundary. This supplies compactness for discrete coefficient systems.
 -/
+
+public section
 
 noncomputable section
 

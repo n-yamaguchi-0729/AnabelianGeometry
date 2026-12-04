@@ -1,14 +1,18 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.AnabelianGeometry.WeightFiltration.OriginalRationalCuspDecompositionImage
-import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticCorrectionRationalCuspInertia
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationPrimeInertiaConjugacy
-import Nyll.EtaleFundamentalGroups.Inertia.RationalGeometricCuspNormalizer
+public import Nyll.AnabelianGeometry.WeightFiltration.OriginalRationalCuspDecompositionImage
+public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticCorrectionRationalCuspInertia
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationPrimeInertiaConjugacy
+public import Nyll.EtaleFundamentalGroups.Inertia.RationalGeometricCuspNormalizer
 
 /-! # Conjugacy of rational cusp inertia in two ambient fields -/
+
+public section
 
 noncomputable section
 open CategoryTheory AlgebraicGeometry AlgebraicCurve SchemeTheory

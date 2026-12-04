@@ -23,16 +23,45 @@ namespace AlgebraicCurve.CurveModel
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
+
+/-- The simple closed-point subscheme has rank equal to its place degree over
+the original field, including points with nontrivial residue extension. -/
+theorem closedPointIdeal_finite_and_finrank (x : closedPoints M.C) :
+    let g := (Modulus.closedPointIdeal x.1 x.2).subschemeι ≫ M.toBase
+    IsFinite g ∧ ∀ t : Spec (.of K), g.finrank t = (M.placeOfPoint x).deg := by
+  let : Algebra K (M.C.residueField x.1) := (Modulus.residueBase M.toBase x.1).toAlgebra
+  let e := M.stalkValuationEquiv x
+  have : IsLocalHom e.toRingHom := isLocalHom_toRingHom e
+  let r : M.C.residueField x.1 ≃ₐ[K] (M.placeOfPoint x).ResidueField :=
+    AlgEquiv.ofRingEquiv (f := IsLocalRing.ResidueField.mapEquiv e) (by
+      intro a
+      change IsLocalRing.ResidueField.map e.toRingHom (Modulus.residueBase M.toBase x.1 a) =
+        algebraMap K (M.placeOfPoint x).ResidueField a
+      rw [Modulus.residueBase_apply, IsLocalRing.ResidueField.map_residue]
+      apply congrArg (IsLocalRing.residue (M.placeOfPoint x).toValuationSubring)
+      apply Subtype.ext
+      change ((M.stalkValuationEquiv x (Modulus.stalkBase M.toBase x.1 a) :
+        (M.placeOfPoint x).toValuationSubring) : F) = algebraMap K F a
+      rw [M.stalkValuationEquiv_coe]
+      change M.ffEquiv.symm (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField
+        ((M.C.presheaf.germ ⊤ x.1 trivial).hom
+          (M.toBase.appTop.hom ((Scheme.ΓSpecIso (CommRingCat.of K)).inv.hom a)))) = _
+      rw [← baseToFunctionField_apply_eq_algebraMap_stalk M.toBase x.1 a,
+        ← M.ffEquiv_algebraMap, RingEquiv.symm_apply_apply])
+  obtain ⟨hfinite, hdeg⟩ := Modulus.closedPointIdeal_finite_and_finrank M.toBase x.1 x.2
+  exact ⟨hfinite, fun t => (hdeg t).trans r.toLinearEquiv.finrank_eq⟩
+
+variable [IsAlgClosed K]
 
 /-- The point product of a simple place is the actual kernel ideal of its point. -/
 theorem pointIdealProduct_single_one (w : Place K F) :
     M.pointIdealProduct (Finsupp.single w 1) =
       (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).ker := by
-  classical
-  simp only [pointIdealProduct, Finsupp.support_single _ (one_ne_zero : (1 : ℕ) ≠ 0),
-    Finset.prod_singleton, Finsupp.single_eq_same, pow_one]
+  rw [M.pointIdealProduct_single_one_eq_closedPointIdeal,
+    Modulus.pointOfClosedPoint_ker_eq_closedPointIdeal M.toBase
+      (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2]
 
 /-- The full Cartier divisor of a point ideal is its place with multiplicity one. -/
 theorem cartierModulus_closedPoint (x : closedPoints M.C) :
@@ -73,6 +102,7 @@ theorem invertible_product {ι : Type*} (s : Finset ι)
     rw [Finset.prod_insert ha]
     exact (hI a).mul ih
 
+omit [IsAlgClosed K] in
 /-- Cartier multiplicities of a finite ideal product are the sum of multiplicities. -/
 theorem cartierModulus_finset_prod {ι : Type*} (s : Finset ι)
     (I : ι → M.C.IdealSheafData) (hI : ∀ i, (I i).IsInvertible) :

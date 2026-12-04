@@ -281,11 +281,14 @@ Nyll/AlgebraicCurves/Cohomology/LinearEquivCechH0CechH1.lean
 Nyll/AlgebraicCurves/Cohomology/LinearEquivCechH0CechH1SectionsOf.lean
 Nyll/AlgebraicCurves/Cohomology/LinearEquivCechH0CechH1SectionsOfRangeEqLSpaceOn.lean
 Nyll/AlgebraicCurves/Cohomology/MemAdeleSpaceIffMemRepartitions.lean
+Nyll/AlgebraicCurves/Cohomology/ModulesInvertibleFiniteSections.lean
 Nyll/AlgebraicCurves/Cohomology/ProjectiveSectionsBaseChange.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/BaseChange/EllMapDomainEqConstantExtension.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/BaseChange/LSpaceMapDomainSubsetSpanImageLSpace.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/BaseChange/LSpacePullbackConstantsEqSpan.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Duality/CanonicalDivisorGenusRiemannRoch.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Duality/FiniteFinrankRegularDifferentialsEqGenus.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Duality/FinrankOmegaSpaceEqEllCanonicalSub.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Duality/TwoMulGenusSubTwoEqDegreeCanonical.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Duality/WeilDifferentialRankOne.lean
@@ -293,17 +296,24 @@ Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Duality/WeilOfKaehlerMemOmegaSpace.l
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/EqGenusFFEllSubEllEq.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/AdelicGenus.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/GenusEqGenusFF.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/GenusEqZeroPrincipalSingleSubSingle.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/GenusFFEqAlgEquiv.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/GenusFFEqConstantExtensionAlgClosed.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/GenusFFLeConstantExtension.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/GenusFFRatFuncEqZeroAlgClosed.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/GenusRatFuncEqZeroPerfectField.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Genus/LeGenusFFConstantExtension.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/GenusRiemannIndexCurve.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/AdicValuationSubLeRiemannGenus.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/FunctionFieldRiemannRochAlgClosed.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/FunctionFieldRiemannRochAlgClosedCurve.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/FunctionFieldRiemannRochAlgClosedTranscendental.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/FunctionFieldRiemannRochResidueTheoremK.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/IndexOfSpecialtyEqEllSub.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/IndexOfSpecialtyMapDomainEqZero.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/IndexOfSpecialtyNsmulSingleEqZero.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/RiemannGenusBoundedIndexFinite.lean
+Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/RiemannGenusNsmulSingle.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/RiemannGenusReachedAtEq.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/RiemannGenusReachedStichtenothGenusExists.lean
 Nyll/AlgebraicCurves/Cohomology/RiemannRoch/Index/StichtenothGenusExists.lean
@@ -342,8 +352,12 @@ Nyll/AlgebraicCurves/Cohomology/Sheaves/Complexes/OModulePresheafOfModules.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/Complexes/OModulePresheafTensor.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/Complexes/OModulePresheafTensorComparison.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/DegreeLt.lean
+Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/IdealPowerEulerCharacteristic.lean
+Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/IdealPowerSumEulerCharacteristic.lean
+Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/InverseIdealPowerEulerCharacteristic.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/InvertibleIdealEulerCharSectionsOfTensorInvModuleEq.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/ModulesFiniteBySectionsPolynomialCoeffPosEulerCharTensorPowEq.lean
+Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/ModulesInvertibleEulerCharSectionsOfTensorEqAddSub.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/MvPolynomialTotalDegreeLeEulerCharTensorEq.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/OModulePresheafEulerChar.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/EulerCharacteristic/RelativeDivisorEulerCharTensorLineBundleEq.lean
@@ -362,9 +376,12 @@ Nyll/AlgebraicCurves/Cohomology/Sheaves/Vanishing/SectionsTopEquivH0Modules.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/Vanishing/SubsingletonHSucc.lean
 Nyll/AlgebraicCurves/Cohomology/Sheaves/Vanishing/SubsingletonHSuccZeroModules.lean
 Nyll/AlgebraicCurves/Cohomology/WeilDualityAdelicFunctionFieldRiemannRoch.lean
+Nyll/AlgebraicCurves/Differentials/Basic.lean
+Nyll/AlgebraicCurves/Differentials/Kaehler/FunctionField.lean
 Nyll/AlgebraicCurves/Differentials/Kaehler/KaehlerDifferentialDNeZero.lean
 Nyll/AlgebraicCurves/Differentials/Kaehler/KaehlerDifferentialSpanDEqTop.lean
 Nyll/AlgebraicCurves/Differentials/Kaehler/KaehlerRankOneTranscendental.lean
+Nyll/AlgebraicCurves/Differentials/Kaehler/KaehlerToFunctionFieldEqSmulDCoord.lean
 Nyll/AlgebraicCurves/Differentials/Kaehler/TranscendentalSeparable.lean
 Nyll/AlgebraicCurves/Differentials/Kaehler/Weil.lean
 Nyll/AlgebraicCurves/Differentials/Local/LocalGeometry.lean
@@ -373,6 +390,11 @@ Nyll/AlgebraicCurves/Differentials/Local/Uniformizer.lean
 Nyll/AlgebraicCurves/Differentials/Logarithmic/LocalUnitDerivativeRegular.lean
 Nyll/AlgebraicCurves/Differentials/Maps/Maps.lean
 Nyll/AlgebraicCurves/Differentials/Maps/OrdDifferentialMapEq.lean
+Nyll/AlgebraicCurves/Differentials/Regular/FiniteFinrankPolarDifferentialsEq.lean
+Nyll/AlgebraicCurves/Differentials/Regular/MapMemPolarDifferentials.lean
+Nyll/AlgebraicCurves/Differentials/Regular/MemSpanImagePolarDifferentials.lean
+Nyll/AlgebraicCurves/Differentials/Regular/Polar.lean
+Nyll/AlgebraicCurves/Differentials/Regular/Regular.lean
 Nyll/AlgebraicCurves/Differentials/Residues/Basic.lean
 Nyll/AlgebraicCurves/Differentials/Residues/Canonical.lean
 Nyll/AlgebraicCurves/Differentials/Residues/Construction.lean
@@ -470,10 +492,12 @@ Nyll/AlgebraicCurves/FunctionFields/Transcendence/EssFiniteTypeFunctionField.lea
 Nyll/AlgebraicCurves/FunctionFields/Transcendence/EssFiniteTypeTranscendental.lean
 Nyll/AlgebraicCurves/FunctionFields/Transcendence/IsAlgebraicAdjoinTranscendental.lean
 Nyll/AlgebraicCurves/FunctionFields/Transcendence/SeparatingTranscendental.lean
+Nyll/AlgebraicCurves/Geometry/AbelianSchemes/GroupLaw/Action.lean
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/GroupLaw/CanonicalModelFactorization.lean
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/GroupLaw/Translation.lean
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/AbelianSchemeFlatFinite.lean
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/AbelianSchemeIsIntegral.lean
+Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/AbelianSchemeSchemeHomOverCompMulEqMul.lean
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/GeometricallyConnectedIdentityComponent.lean
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/IrreducibleIdentityComponentIndex.lean
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/RelativeGroupLawBaseChangeSchemeNsmulCompFstEqPullbackMap.lean
@@ -503,6 +527,7 @@ Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/RelativeGroupLawSmoothOfRe
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/RelativeGroupLawSurjectiveEndDegreeEqFinrank.lean
 Nyll/AlgebraicCurves/Geometry/AbelianSchemes/Theorems/RelativeGroupLawSurjectiveSchemeNsmulFlat.lean
 Nyll/AlgebraicCurves/Geometry/AlgEquivFunctionFieldIso.lean
+Nyll/AlgebraicCurves/Geometry/Curves/BijectiveAppProper.lean
 Nyll/AlgebraicCurves/Geometry/Curves/BijectiveAppTopUniversallyClosed.lean
 Nyll/AlgebraicCurves/Geometry/Curves/ConnectedFibreRiemannRochGenus.lean
 Nyll/AlgebraicCurves/Geometry/Curves/FiniteMapFibreRiemannRochGenus.lean
@@ -546,7 +571,9 @@ Nyll/AlgebraicCurves/Geometry/Curves/SmoothProperCurveSectionPullbackInvModulePo
 Nyll/AlgebraicCurves/Geometry/Curves/SmoothProperCurveSectionsInjective.lean
 Nyll/AlgebraicCurves/Geometry/Curves/SmoothProperCurveSurjectiveUnitAppTopInvModulePowKer.lean
 Nyll/AlgebraicCurves/Geometry/Curves/SmoothProperCurveTwoAffineCover.lean
+Nyll/AlgebraicCurves/Geometry/Curves/SmoothProperCurveTwoAffineCoverMem.lean
 Nyll/AlgebraicCurves/Geometry/Curves/SmoothProperGeometricallyConnected.lean
+Nyll/AlgebraicCurves/Geometry/Curves/SmoothSeparatedQuasiCompactGeometricallyConnected.lean
 Nyll/AlgebraicCurves/Geometry/Curves/TwoAffineFibreRiemannRochGenus.lean
 Nyll/AlgebraicCurves/Geometry/Deformation/RigKerDualNumber.lean
 Nyll/AlgebraicCurves/Geometry/Deformation/RigKerDualNumberBaseTransport.lean
@@ -688,6 +715,7 @@ Nyll/AlgebraicCurves/Geometry/Picard/Rigidification/UnrigidifiedBaseChange.lean
 Nyll/AlgebraicCurves/Geometry/Picard/Rigidification/UnrigidifiedGroup.lean
 Nyll/AlgebraicCurves/Geometry/Picard/Theta/FiniteBySectionsTensorPowThetaBundle.lean
 Nyll/AlgebraicCurves/Geometry/Picard/Theta/InvertibleThetaBundle.lean
+Nyll/AlgebraicCurves/Geometry/Picard/Theta/PolarisedAbelianScheme.lean
 Nyll/AlgebraicCurves/Geometry/Picard/Theta/PullbackFstThetaBundleIsoBaseChange.lean
 Nyll/AlgebraicCurves/Geometry/Picard/Theta/PullbackSectionThetaBundleEqZeroIff.lean
 Nyll/AlgebraicCurves/Geometry/Picard/Theta/PullbackSectionThetaBundlePoincareEqZeroIff.lean
@@ -712,10 +740,14 @@ Nyll/AlgebraicCurves/Geometry/Schemes/Affine/IsAffineOpenMemIsImmersionProj.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Affine/NotIsAffineProper.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Affine/SubsetBasicOpenOrDisjoint.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Affine/UniqueExtensionToAffine.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/AffinePullbackIntersectionSections.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/EqPullbackSndCompProper.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/GenericPointMemPreimageCompPullbackFst.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/HomPullbackKerPowInvModuleIso.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/HomQuasiFiniteAtPullback.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/IsClosedImmersionAppInjectiveAppPullbackEqIsAffineOpen.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/IsClosedImmersionAppInjectiveAppPullbackEqReduced.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/IsPullbackIsoSpecQuotientCompMorphismRestrictEq.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/BaseChange/ProdKerGraphComapMapOnProdOver.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Cohomology/TwoAffineCoverBaseChangeIsosStructureSheaf.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Cohomology/TwoAffineCoverBijectiveAlgebraMapSectionsBaseChange.lean
@@ -745,6 +777,8 @@ Nyll/AlgebraicCurves/Geometry/Schemes/Cohomology/TwoAffineCoverStageSectionsOfBa
 Nyll/AlgebraicCurves/Geometry/Schemes/Cohomology/TwoAffineCoverSubsingletonH1SectionsOfField.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Cohomology/TwoAffineCoverSubsingletonH1SectionsOfSubsingletonH1.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Cohomology/TwoAffineCoverToH0Bijective.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Cohomology/TwoAffineOpenCoverH1BaseChange.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Cohomology/TwoAffineOpenCoverKaehler.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Covers/MemIffSubsetUnionPreimageOrDisjoint.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Covers/OrderedAffineCoverComap.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Covers/OrderedAffineCoverCompactSpace.lean
@@ -769,19 +803,23 @@ Nyll/AlgebraicCurves/Geometry/Schemes/LocalGeometry/HomOrdEqKerPowIdealEqSpan.le
 Nyll/AlgebraicCurves/Geometry/Schemes/LocalGeometry/IsFiniteKrullDimensionStalkQuotientEqZero.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/LocalGeometry/IsIrreducibleTopologicalKrullDimAddOneLe.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/LocalGeometry/KrullDimensionStalkEqFiniteEndomorphism.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/CompEqOpenImmersion.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/EqCompEq.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/EqSndCompCompEqConst.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/FiniteSetOfMemIffMulMem.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/FiniteToProjCompleteOrthogonalIdempotents.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/FlatFinrankEqFinite.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/HomFiniteFinrankSubschemeIotaKerPow.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/HomFinrankCompFinrankEqConst.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/HomInvertibleKerCompEqId.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/IsClosedImmersionUniqueCompEq.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/IsSeparatedComp.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/IsoCompEqOpenImmersion.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/LocallyOfFiniteTypeComp.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/LocallyQuasiFiniteDescendsAlongSurjectiveInfFlatInfQuasiCompact.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/LocallyQuasiFiniteLocallyQuasiFiniteSchemeFibreEndo.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/OpensFinitePreimageSingletonToSpecPolynomial.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/OpensFlatMorphismRestrictFinrankEqMem.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/OpensProperToSpecPolynomial.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Morphisms/RepresentableByRepresentableByRestrictFiniteEtale.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Points/FiniteExtensionPoint.lean
@@ -795,18 +833,34 @@ Nyll/AlgebraicCurves/Geometry/Schemes/Quotients/QuotientQuotientRestrict.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/RigidifiedLineBundleOfInvertible.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAlgebraMapSections.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAlgebraMapSectionsBaseChange.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppBijectiveAppTopMorphismRestrict.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppIsAffineOpen.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppProper.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppTopBijectiveAppTopPullbackSnd.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppTopIsMaximal.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppTopProperFlatFinitePresentation.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppTopProperFlatIsAdicComplete.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppTopProperFlatNoetherian.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppTopPullbackSndBijectiveAlgebraMapSections.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppTopPullbackSndBijectiveAppTop.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/BijectiveAppTopPullbackSndBijectiveAppTopFiberToSpecResidueField.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/CompSectionCompEqIsClosedMap.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Sections/FinrankSectionsPushforwardThickeningInjectiveUnitAppIff.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/HomAppInjectiveIsAffineOpen.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Sections/IsAffineOpenLinearEquivTensorSections.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Sections/SubsingletonH1FinrankH0SectionsOfTensorInvModulePowKer.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/EtaleFormallyUnramifiedStalkMap.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/EtaleNhdSectionSmooth.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/GeometricallyReducedReduced.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/ReducedEtale.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/ReducedSmoothOverField.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SectionCompEqSmooth.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SmoothDescendsAlongSurjectiveInfFlatInfQuasiCompact.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SmoothOfRelativeDimension.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SmoothOfRelativeDimensionDVRStalkIsClosed.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SmoothOfRelativeDimensionDVRStalkSection.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SmoothOfRelativeDimensionLeTopologicalKrullDim.lean
+Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SmoothOfRelativeDimensionTopologicalKrullDimPreimageSingletonEq.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SmoothRelativeDimension.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/SmoothSmoothOfRelativeDimension.lean
 Nyll/AlgebraicCurves/Geometry/Schemes/Smooth/ValuationRingStalkSmoothOfRelativeDimensionOne.lean
@@ -831,10 +885,13 @@ Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleComapZeroSchemeIdeal.le
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleDivisorRangeEqLSpaceOn.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleDualIsoModuleZeroSchemeIdeal.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleGenericPointNotMemSupportZeroSchemeIdeal.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealComapOpenCover.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealComapOpenImmersion.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealComapSupportSubsetRange.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealDivisorRangeInvModuleEqLSpaceOn.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealDivisorRangeModuleEqLSpaceOn.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealEpiUnitAppTensorInvModulePowShortExact.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealFiniteFinrankMulSubschemeCompEqAdd.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealInvertibleComap.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealInvertibleModule.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Divisors/InvertibleIdealIsoPullbackModuleComparison.lean
@@ -872,6 +929,9 @@ Nyll/AlgebraicCurves/Geometry/Sheaves/Invertible/InvertibleIsoUnitInvertibleFree
 Nyll/AlgebraicCurves/Geometry/Sheaves/Invertible/InvertibleRigidify.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Invertible/InvertibleUniqueAppEqSmul.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Invertible/LocallyFreePushforward.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Norm/InvertibleNorm.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Norm/NormPullbackIsoTensorPow.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Norm/PullbackNormIso.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Projective/AwayFiniteBySectionsTensorPow.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Projective/FiniteBySectionsFinite.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Projective/FiniteBySectionsFiniteBySectionsUnit.lean
@@ -885,9 +945,11 @@ Nyll/AlgebraicCurves/Geometry/Sheaves/Projective/SubsingletonHSuccTensorPow.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/EqSumSmulPullbackSectionReduced.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/EqSumSmulPullbackSectionSubsingletonHSucc.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/FinrankBaseChangeSectionsEqOne.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertibleEqPullbackSectionEq.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertibleIsoUnitPullbackSquareZero.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertiblePullbackBaseChangeSndIsoUnit.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertiblePullbackDual.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertiblePullbackPreimageIsoTensorUnit.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertiblePullbackRigidifyIso.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertiblePullbackSectionEqZeroIffNotMem.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertiblePullbackSectionTransposeSectionEqZeroIff.lean
@@ -895,9 +957,12 @@ Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/InvertibleRigidifyPullbackTensorI
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/IsClosedSetOfLeFinrankSectionsPullbackResidueField.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/IsoBaseChangeHomIsAffineHom.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/IsoBaseChangeHomTwoAffineCover.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/IsoUnitPullbackRigSectionIsoUnit.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/LinearEquivSectionsBaseChange.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/PullbackCompHomAppCompPullbackUnitIsoHom.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/PullbackFoldrTwistIso.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/PullbackUnitIsoHomAppPullbackLocalSectionToUnitSection.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Pullback/UniqueSectionPullbackSectionClosedCover.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Sections/InvertibleRatioSection.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Sections/InvertibleSectionsOfEquivLineBundleOneAdd.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Sections/PrincipalSubSingle.lean
@@ -912,6 +977,7 @@ Nyll/AlgebraicCurves/Geometry/Sheaves/Tensor/InvertibleDualTensor.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Tensor/InvertibleIsoEvAppTensorUnit.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Tensor/InvertibleIsoTensorUnitField.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Tensor/InvertibleIsoTensorUnitLocalRing.lean
+Nyll/AlgebraicCurves/Geometry/Sheaves/Tensor/InvertibleIsoTensorUnitSectionNeZero.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Tensor/InvertibleTensor.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Tensor/OfUnitSectionSectionDualApp.lean
 Nyll/AlgebraicCurves/Geometry/Sheaves/Tensor/ShortExactKerModuleTensor.lean
@@ -941,6 +1007,8 @@ Nyll/AlgebraicCurves/Models/Construction/Transport.lean
 Nyll/AlgebraicCurves/Models/Divisors/CartierGeneratorOrder.lean
 Nyll/AlgebraicCurves/Models/Divisors/DivisorClassMap.lean
 Nyll/AlgebraicCurves/Models/EqGenusFFEllSubEllEq.lean
+Nyll/AlgebraicCurves/Models/EtaleClosedPoints.lean
+Nyll/AlgebraicCurves/Models/FiniteFlatFinitePresentationSurjective.lean
 Nyll/AlgebraicCurves/Models/FinrankH0SectionsOfInvModuleProdKerTensorModuleProdKerEqEll.lean
 Nyll/AlgebraicCurves/Models/FunctionFields/CurveModelIsoAlgEquiv.lean
 Nyll/AlgebraicCurves/Models/FunctionFields/CurveModelIsoFieldEquivSymmFunctionFieldGermEq.lean
@@ -949,6 +1017,7 @@ Nyll/AlgebraicCurves/Models/FunctionFields/CurveRingEquivFunctionField.lean
 Nyll/AlgebraicCurves/Models/FunctionFields/FieldEquivSymmStalkMapEqAlgebraMap.lean
 Nyll/AlgebraicCurves/Models/FunctionFields/FieldReparametrization.lean
 Nyll/AlgebraicCurves/Models/FunctionFields/FiniteFlatHomAlgHom.lean
+Nyll/AlgebraicCurves/Models/FunctionFields/HomAlgHom.lean
 Nyll/AlgebraicCurves/Models/FunctionFields/RangeAlgebraMapFunctionFieldEqIInf.lean
 Nyll/AlgebraicCurves/Models/Gluing/OpensIsAffineOpenFiniteAevalTwoChart.lean
 Nyll/AlgebraicCurves/Models/Gluing/OpensIsAffineOpenFiniteAevalTwoChartRight.lean
@@ -973,7 +1042,9 @@ Nyll/AlgebraicCurves/Models/Points/InfinitePlace.lean
 Nyll/AlgebraicCurves/Models/Points/IsRationalPointPlace.lean
 Nyll/AlgebraicCurves/Models/Points/IsoCompToBaseEqPlaceOfPointCongrEq.lean
 Nyll/AlgebraicCurves/Models/Points/Places.lean
+Nyll/AlgebraicCurves/Models/Points/PullbackFoldrOfPointPowIsoFoldrOfPointPointPlaceSymm.lean
 Nyll/AlgebraicCurves/Models/Points/UniquePointOrdEqOrdEqZero.lean
+Nyll/AlgebraicCurves/Models/Ramification/PullbackOfPointModuleIsoFoldrPowRamificationIndex.lean
 Nyll/AlgebraicCurves/Models/Ramification/Ramification.lean
 Nyll/AlgebraicCurves/Models/Ramification/RamificationIndexPointPlaceEqOne.lean
 Nyll/AlgebraicCurves/Models/Rational/ProjectiveLineRatFuncModel.lean
@@ -993,12 +1064,18 @@ Nyll/AlgebraicCurves/Places/Degree/DegNeZeroFiniteDimensionalAdjoin.lean
 Nyll/AlgebraicCurves/Places/Degree/FiniteSetOfDegEq.lean
 Nyll/AlgebraicCurves/Places/Degree/IsRationalAlgClosed.lean
 Nyll/AlgebraicCurves/Places/Differentials/CanonicalLocalResidueDataKResDifferentialCoeffDMulPowInvEqZero.lean
+Nyll/AlgebraicCurves/Places/Differentials/DifferentialOrder.lean
+Nyll/AlgebraicCurves/Places/Differentials/IsRegularAtDAlgebraMap.lean
+Nyll/AlgebraicCurves/Places/Differentials/MulDiffCoeffDDivMemEvalAtEqIntCastOrd.lean
+Nyll/AlgebraicCurves/Places/Differentials/OrdDiffCoeffDNonneg.lean
+Nyll/AlgebraicCurves/Places/Differentials/OrdDiffCoeffDNonnegSeparable.lean
 Nyll/AlgebraicCurves/Places/Evaluation/EvalAtAlgebraMapEqEvalAtRestrict.lean
 Nyll/AlgebraicCurves/Places/Evaluation/EvalAtCongr.lean
 Nyll/AlgebraicCurves/Places/Evaluation/EvalAtMapEqComapEq.lean
 Nyll/AlgebraicCurves/Places/Evaluation/Evaluation.lean
 Nyll/AlgebraicCurves/Places/Evaluation/HasValueIffMemEqOrOrdSubPos.lean
 Nyll/AlgebraicCurves/Places/Evaluation/SemilinearEvaluation.lean
+Nyll/AlgebraicCurves/Places/Evaluation/SemilinearValue.lean
 Nyll/AlgebraicCurves/Places/Evaluation/Value.lean
 Nyll/AlgebraicCurves/Places/NormTrace/EvalAtNormEqProdFiber.lean
 Nyll/AlgebraicCurves/Places/NormTrace/OrdNormEqSumFiberOver.lean
@@ -1021,8 +1098,10 @@ Nyll/AlgebraicCurves/Places/Orders/OrdSumAlgebraMapMulLeOrd.lean
 Nyll/AlgebraicCurves/Places/Orders/OrderOfSum.lean
 Nyll/AlgebraicCurves/Places/Orders/PositiveOrderElement.lean
 Nyll/AlgebraicCurves/Places/Orders/PrescribedOrders.lean
+Nyll/AlgebraicCurves/Places/Orders/SeparableAdjoinOrdEqOne.lean
 Nyll/AlgebraicCurves/Places/Orders/TranscendentalOrdNeZero.lean
 Nyll/AlgebraicCurves/Places/Ramification/CardFiberOverMulRamificationIndexMulInertiaDeg.lean
+Nyll/AlgebraicCurves/Places/Ramification/EqFinrankLtTwoMulRamificationIndex.lean
 Nyll/AlgebraicCurves/Places/Ramification/FiberCenterResidueComparison.lean
 Nyll/AlgebraicCurves/Places/Ramification/FinsetNotMemRamificationIndexEqOne.lean
 Nyll/AlgebraicCurves/Places/Ramification/FinsumRamificationIndexRatFuncSubOneEq.lean
@@ -1037,6 +1116,7 @@ Nyll/AlgebraicCurves/Places/Ramification/NegLogValuationFiberCenterEqOrd.lean
 Nyll/AlgebraicCurves/Places/Ramification/OneLeRamificationIndex.lean
 Nyll/AlgebraicCurves/Places/Ramification/PlaceFiberCenterEquivariance.lean
 Nyll/AlgebraicCurves/Places/Ramification/RamificationIndexComp.lean
+Nyll/AlgebraicCurves/Places/Ramification/RamificationIndexEqDivGcdNatAbsOrd.lean
 Nyll/AlgebraicCurves/Places/Ramification/RamificationIndexEqRamificationIdxFiberCenter.lean
 Nyll/AlgebraicCurves/Places/Ramification/RamificationIndexEqRestrictEq.lean
 Nyll/AlgebraicCurves/Places/Ramification/RamificationStabilizerOrder.lean
@@ -1044,11 +1124,13 @@ Nyll/AlgebraicCurves/Places/Ramification/SumRamificationIndexMulInertiaDeg.lean
 Nyll/AlgebraicCurves/Places/Ramification/SumRamificationIndexMulInertiaDegBifiber.lean
 Nyll/AlgebraicCurves/Places/Ramification/SumRamificationIndexMulInertiaDegExchange.lean
 Nyll/AlgebraicCurves/Places/Ramification/SumRamificationIndexMulInertiaDegFiberOver.lean
+Nyll/AlgebraicCurves/Places/Ramification/SumRamificationIndexMulInertiaDegLeFinrank.lean
 Nyll/AlgebraicCurves/Places/Rational/Basic.lean
 Nyll/AlgebraicCurves/Places/Rational/Classification.lean
 Nyll/AlgebraicCurves/Places/Rational/FiniteOrder.lean
 Nyll/AlgebraicCurves/Places/Rational/Infinity.lean
 Nyll/AlgebraicCurves/Places/Rational/InfinityArithmetic.lean
+Nyll/AlgebraicCurves/Places/Rational/RatFuncAlgEquivCongrRingEquivPlaceInftyEqPlaceOfPointZeroEq.lean
 Nyll/AlgebraicCurves/Places/Rational/RatFuncAlgebraMapOrdEqZero.lean
 Nyll/AlgebraicCurves/Places/Rational/RatFuncDegEqOneAlgClosed.lean
 Nyll/AlgebraicCurves/Places/Rational/RatFuncDegNeZero.lean
@@ -1085,11 +1167,13 @@ Nyll/AlgebraicCurves/Places/Restriction/RestrictEq.lean
 Nyll/AlgebraicCurves/Places/Restriction/RestrictEqMem.lean
 Nyll/AlgebraicCurves/Places/Restriction/RestrictionComposition.lean
 Nyll/AlgebraicCurves/Places/RingEquiv.lean
+Nyll/AlgebraicCurves/Places/Taylor/DerivationCoefficients.lean
 Nyll/AlgebraicCurves/Places/Taylor/UniquePDigitsTranscendental.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/BasicValuationSubringFiniteDimensional.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/BasicValuationSubringSeparable.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/ComapEqToValuationSubring.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/EqComapToValuationSubringEq.lean
+Nyll/AlgebraicCurves/Places/ValuationRings/FiniteSetOfNotMemToValuationSubringOrEvalAtMem.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/IntegralClosureAtOrdFiberNonneg.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/IsRationalRangeStalkSectionEq.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/MemIntegralClosureIffPlace.lean
@@ -1098,11 +1182,14 @@ Nyll/AlgebraicCurves/Places/ValuationRings/OrdEqNegLogValuationSubringEq.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/OverDVR.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/RangeStalkEq.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/SubAlgebraMapMemMaximalIdeal.lean
+Nyll/AlgebraicCurves/Places/ValuationRings/ToValuationSubringEqComapNeTop.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/ToValuationSubringEqComapRingHom.lean
 Nyll/AlgebraicCurves/Places/ValuationRings/ToValuationSubringEqComapRingHomSeparable.lean
 Nyll/AlgebraicCurves/RelativeDivisors/BaseChange/InvertibleTwistModulePullbackIso.lean
+Nyll/AlgebraicCurves/RelativeDivisors/BaseChange/LineBundlePullbackIsoInvModulePowKerMulPowProdKer.lean
 Nyll/AlgebraicCurves/RelativeDivisors/BaseChange/PullbackInjective.lean
 Nyll/AlgebraicCurves/RelativeDivisors/BaseChange/PullbackOfPoint.lean
+Nyll/AlgebraicCurves/RelativeDivisors/BaseChange/PullbackOfPointLineBundleIsoIdealModuleIso.lean
 Nyll/AlgebraicCurves/RelativeDivisors/BaseChange/TwistModulePullbackIsoPullback.lean
 Nyll/AlgebraicCurves/RelativeDivisors/BaseChange/UniquePullbackEq.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Cartier/Cartier.lean
@@ -1113,6 +1200,7 @@ Nyll/AlgebraicCurves/RelativeDivisors/Cartier/IdealProductDivisor.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Cartier/RelEffCartierDiv.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Cartier/RelEffCartierDivRestrict.lean
 Nyll/AlgebraicCurves/RelativeDivisors/LineBundles/InvertibleI.lean
+Nyll/AlgebraicCurves/RelativeDivisors/LineBundles/LinearPencilDivisor.lean
 Nyll/AlgebraicCurves/RelativeDivisors/LineBundles/RelEffCartierDivTwist2.lean
 Nyll/AlgebraicCurves/RelativeDivisors/PointSums/IEqKerGraphOverMul.lean
 Nyll/AlgebraicCurves/RelativeDivisors/PointSums/IEqProdKerGraph.lean
@@ -1131,10 +1219,12 @@ Nyll/AlgebraicCurves/RelativeDivisors/Representability/IsUniversalSumMap.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Representability/RelEffCartierDivFunctor.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Representability/UniversalData.lean
 Nyll/AlgebraicCurves/RelativeDivisors/SameDivisorScheme.lean
+Nyll/AlgebraicCurves/RelativeDivisors/Support/InvertibleISupportedIn.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Support/OpenImmersionPresheafSupportedInIncl.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Support/RelEffCartierDivSupportedIn.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Support/SndApplyEqNotMemSupport.lean
 Nyll/AlgebraicCurves/RelativeDivisors/Support/SupportedInFinset.lean
+Nyll/AlgebraicCurves/RelativeDivisors/Support/SupportedInOfPoint.lean
 
 Anthropic FLT: AnabelianGeometry
 --------------------------------
@@ -1183,6 +1273,8 @@ Preserved upstream NOTICE: Nyll/JacobianVarieties/ANTHROPIC_FLT_NOTICE
 Preserved earlier-source attribution: Nyll/JacobianVarieties/ANTHROPIC_FLT_ATTRIBUTION.md
 Earlier copyright holders and authors are not replaced by Anthropic.
 
+Nyll/JacobianVarieties/Albanese/SeparableAlbaneseChartGlue.lean
+Nyll/JacobianVarieties/Albanese/SeparableDivisorCharts.lean
 Nyll/JacobianVarieties/Autoduality/Cohomology.lean
 Nyll/JacobianVarieties/Pic0/DivisorialWeilPairingDataAlgClosed.lean
 Nyll/JacobianVarieties/Pic0/InjectiveConormConstantExtension.lean
@@ -1197,16 +1289,22 @@ Nyll/JacobianVarieties/Pic0/TorsionBijectiveInjective.lean
 Nyll/JacobianVarieties/Pic0/TorsionMoveIsRational.lean
 Nyll/JacobianVarieties/Pic0/TorsionOrdEqMul.lean
 Nyll/JacobianVarieties/Pic0/ZsmulEqFiniteDimensionalRatFunc.lean
+Nyll/JacobianVarieties/Picard/AlgebraicEquivalence/AlgebraicEquivalenceBaseChange.lean
+Nyll/JacobianVarieties/Picard/AlgebraicEquivalence/AlgebraicEquivalenceFoldrOfPoint.lean
 Nyll/JacobianVarieties/Picard/CurveModelSmoothOfRelativeDimensionGenusFF.lean
 Nyll/JacobianVarieties/Picard/Deformation/CurveModelFinrankCotangentSpaceZeroSectionEqGenusFF.lean
 Nyll/JacobianVarieties/Picard/Deformation/TrivialModDeformationsMapH1TensorNatural.lean
+Nyll/JacobianVarieties/Picard/GeometricallyConnected.lean
 Nyll/JacobianVarieties/Picard/GroupLaw/BaseChangeRelativeGroupLawMulCompat.lean
 Nyll/JacobianVarieties/Picard/GroupLaw/PicardRepresentabilityPullbackMulIso.lean
 Nyll/JacobianVarieties/Picard/GroupLaw/PicardRepresentabilityRelativeGroupLawMulEqBaseChangeMul.lean
 Nyll/JacobianVarieties/Picard/GroupLaw/RelativeGroupLawAbelJacobi.lean
+Nyll/JacobianVarieties/Picard/GroupLaw/RelativeGroupLawBaseChangeEq.lean
 Nyll/JacobianVarieties/Picard/Poincare/PicardRepresentabilityPoincarePullbackPowIsoTensorPow.lean
+Nyll/JacobianVarieties/Picard/Poincare/PoincarePointDifferencePullback.lean
 Nyll/JacobianVarieties/Picard/Poincare/PoincarePullbackIsoLineBundleTensorIdealModule.lean
 Nyll/JacobianVarieties/Picard/Representability/CurveModelPicardRepresentabilityAbelJacobi.lean
+Nyll/JacobianVarieties/Picard/Representability/FiniteEtaleHasChartSectionsField.lean
 Nyll/JacobianVarieties/WeilPairing/Datum.lean
 Nyll/JacobianVarieties/WeilPairing/Divisorial.lean
 Nyll/JacobianVarieties/WeilPairing/DivisorialPairingPairEqPair.lean
@@ -1228,6 +1326,7 @@ Preserved earlier-source attribution: Nyll/ProCGroups/ANTHROPIC_FLT_ATTRIBUTION.
 Earlier copyright holders and authors are not replaced by Anthropic.
 
 Nyll/ProCGroups/Abelian/AddCommGroupApplyZsmulAddEq.lean
+Nyll/ProCGroups/GroupTheory/MonoidHomMapTransferEqTransferComp.lean
 Nyll/ProCGroups/GroupTheory/MulActionNcardOrbitInterOrbitMulCard.lean
 Nyll/ProCGroups/GroupTheory/SubgroupEqMulIndexInfEq.lean
 
@@ -1241,6 +1340,8 @@ Preserved upstream NOTICE: Nyll/SchemeTheory/ANTHROPIC_FLT_NOTICE
 Preserved earlier-source attribution: Nyll/SchemeTheory/ANTHROPIC_FLT_ATTRIBUTION.md
 Earlier copyright holders and authors are not replaced by Anthropic.
 
+Nyll/SchemeTheory/Affine/PullbackSectionsPushout.lean
+Nyll/SchemeTheory/Affine/SeparatedIntersections.lean
 Nyll/SchemeTheory/BaseChange/AffineGlobalSections.lean
 Nyll/SchemeTheory/BaseChange/Points.lean
 Nyll/SchemeTheory/BaseChange/SchemeHomOver.lean
@@ -1343,6 +1444,9 @@ Nyll/SchemeTheory/Descent/TwoOpenGluing.lean
 Nyll/SchemeTheory/Divisors/IsIntegralSubschemeVanishingIdeal.lean
 Nyll/SchemeTheory/Fibers/ClosedPointConnected.lean
 Nyll/SchemeTheory/Fibers/SchemeFibreEndo.lean
+Nyll/SchemeTheory/FiniteEtale/ConnectedFiberSections.lean
+Nyll/SchemeTheory/FiniteEtale/IsoIsoPullbackClosedFibre.lean
+Nyll/SchemeTheory/FiniteEtale/ProperHenselianSections.lean
 Nyll/SchemeTheory/FunctionFields/AlgebraIsSeparableFinrankFieldRangeFrobeniusEq.lean
 Nyll/SchemeTheory/FunctionFields/AlgebraTensorIsFieldSeparable.lean
 Nyll/SchemeTheory/FunctionFields/FrobeniusSubfield.lean
@@ -1368,23 +1472,29 @@ Nyll/SchemeTheory/LocalGeometry/IntegralNoetherian.lean
 Nyll/SchemeTheory/LocalGeometry/LocalRepresentabilityULift.lean
 Nyll/SchemeTheory/LocalGeometry/OpenIrreducibleComponents.lean
 Nyll/SchemeTheory/LocalGeometry/SectionsEqualOfStalkKernels.lean
+Nyll/SchemeTheory/LocalGeometry/SmoothDVRStalk.lean
+Nyll/SchemeTheory/LocalGeometry/SmoothNormalStalk.lean
 Nyll/SchemeTheory/LocalGeometry/SmoothStalks.lean
 Nyll/SchemeTheory/LocalGeometry/StalkPullbackLocalization.lean
+Nyll/SchemeTheory/Modules/Descent/GlueOfCocycle.lean
 Nyll/SchemeTheory/Modules/Descent/IsStackForOpenCover.lean
 Nyll/SchemeTheory/Modules/Descent/OpenCoverGluedSheaf.lean
 Nyll/SchemeTheory/Modules/Descent/OpenCoverGluedSheafSections.lean
 Nyll/SchemeTheory/Modules/Descent/ToDescentDataEssSurjOpenCover.lean
 Nyll/SchemeTheory/Modules/Descent/ToDescentDataMapBijective.lean
+Nyll/SchemeTheory/Modules/Descent/UnitCocycleTrivializations.lean
 Nyll/SchemeTheory/Modules/EqMulPresentations.lean
 Nyll/SchemeTheory/Modules/Exactness.lean
 Nyll/SchemeTheory/Modules/ExteriorPower/Det.lean
 Nyll/SchemeTheory/Modules/ExteriorPower/ExteriorPowerLocal.lean
 Nyll/SchemeTheory/Modules/ExteriorPower/ExteriorPowerMapAppUnitIotaMultiEqDetSmul.lean
 Nyll/SchemeTheory/Modules/ExteriorPower/PresheafExteriorPower.lean
+Nyll/SchemeTheory/Modules/ExteriorPower/SheafificationAdjunctionUnitIotaMultiEqDetSmul.lean
 Nyll/SchemeTheory/Modules/ExteriorPower/Wedge.lean
 Nyll/SchemeTheory/Modules/FiniteType/FiniteBySections.lean
 Nyll/SchemeTheory/Modules/FiniteType/FiniteBySectionsFinite.lean
 Nyll/SchemeTheory/Modules/Frames/BasicOpenFrame.lean
+Nyll/SchemeTheory/Modules/Frames/BasisMapEqIsAffineOpen.lean
 Nyll/SchemeTheory/Modules/Frames/BasisPullbackFieldPoint.lean
 Nyll/SchemeTheory/Modules/Frames/FrameBridge.lean
 Nyll/SchemeTheory/Modules/Frames/FrameDescent.lean
@@ -1392,19 +1502,23 @@ Nyll/SchemeTheory/Modules/Frames/FrameFromTrivialization.lean
 Nyll/SchemeTheory/Modules/Frames/FrameGeneration.lean
 Nyll/SchemeTheory/Modules/Frames/FrameLinearCombination.lean
 Nyll/SchemeTheory/Modules/Frames/FrameLocality.lean
+Nyll/SchemeTheory/Modules/Frames/FrameTransitions.lean
 Nyll/SchemeTheory/Modules/Frames/Frames.lean
 Nyll/SchemeTheory/Modules/Frames/IsFrameOnPullbackIsoUnit.lean
 Nyll/SchemeTheory/Modules/Frames/IsFrameOnPullbackLocalSection.lean
 Nyll/SchemeTheory/Modules/Frames/IsFrameOnSheafificationAdjunctionUnitIotaMulti.lean
 Nyll/SchemeTheory/Modules/Frames/IsFrameOnUniqueIhomEvalEq.lean
+Nyll/SchemeTheory/Modules/Frames/IsoAppEqIsFrameOn.lean
 Nyll/SchemeTheory/Modules/Frames/LocallyFreeBasis.lean
 Nyll/SchemeTheory/Modules/Frames/ProjectivePresentationFromFrames.lean
 Nyll/SchemeTheory/Modules/Frames/PullbackFrame.lean
+Nyll/SchemeTheory/Modules/Functoriality/AffineFlatSectionsBaseChange.lean
 Nyll/SchemeTheory/Modules/Functoriality/AffinePullbackSections.lean
 Nyll/SchemeTheory/Modules/Functoriality/AffineSectionsBaseChange.lean
 Nyll/SchemeTheory/Modules/Functoriality/BaseChangeComposition.lean
 Nyll/SchemeTheory/Modules/Functoriality/BaseChangeHom.lean
 Nyll/SchemeTheory/Modules/Functoriality/BaseChangeIsomorphism.lean
+Nyll/SchemeTheory/Modules/Functoriality/FlatSectionsBaseChange.lean
 Nyll/SchemeTheory/Modules/Functoriality/IsoPullbackMapProjectionMorphismIff.lean
 Nyll/SchemeTheory/Modules/Functoriality/IsoPullbackPullback.lean
 Nyll/SchemeTheory/Modules/Functoriality/LocallyFreePushforwardFinite.lean
@@ -1424,11 +1538,15 @@ Nyll/SchemeTheory/Modules/Invertible/Field.lean
 Nyll/SchemeTheory/Modules/Invertible/Invertible.lean
 Nyll/SchemeTheory/Modules/Invertible/RankOne.lean
 Nyll/SchemeTheory/Modules/Invertible/Rigidify.lean
+Nyll/SchemeTheory/Modules/KaehlerDifferentials.lean
 Nyll/SchemeTheory/Modules/LocalMorphisms.lean
 Nyll/SchemeTheory/Modules/Localization/AbelianSectionLocalization.lean
 Nyll/SchemeTheory/Modules/Localization/IsLocalizationBasicOpen.lean
 Nyll/SchemeTheory/Modules/Localization/LocallyTrivialSectionsLocalization.lean
 Nyll/SchemeTheory/Modules/Localization/SectionsLocalizationFiniteCover.lean
+Nyll/SchemeTheory/Modules/Norm/NormFrameTransition.lean
+Nyll/SchemeTheory/Modules/Norm/NormFrames.lean
+Nyll/SchemeTheory/Modules/Norm/NormModule.lean
 Nyll/SchemeTheory/Modules/OpenImmersionUnit.lean
 Nyll/SchemeTheory/Modules/PresheafInternalHom.lean
 Nyll/SchemeTheory/Modules/ProjectivePresentation/ProjPresentationFiniteBySectionsPullback.lean
@@ -1458,8 +1576,11 @@ Nyll/SchemeTheory/Modules/Tensor/PushforwardUnitTensorIsoPushforwardPullback.lea
 Nyll/SchemeTheory/Modules/Tensor/SheafificationMonoidal.lean
 Nyll/SchemeTheory/Modules/Tensor/TensorFrames.lean
 Nyll/SchemeTheory/Modules/Tensor/TensorPowerComparison.lean
+Nyll/SchemeTheory/Modules/Tensor/TensorPowerFrames.lean
 Nyll/SchemeTheory/Modules/Tensor/TensorPowerIsomorphisms.lean
+Nyll/SchemeTheory/Modules/Tensor/TensorPowerSectionProduct.lean
 Nyll/SchemeTheory/Modules/Tensor/TensorPowers.lean
+Nyll/SchemeTheory/Modules/Tensor/TensorSectionAssociator.lean
 Nyll/SchemeTheory/Modules/Tensor/TensorSectionMaps.lean
 Nyll/SchemeTheory/Modules/Tensor/TensorSectionNaturality.lean
 Nyll/SchemeTheory/Modules/Tensor/TensorSectionRightUnitor.lean
@@ -1482,12 +1603,17 @@ Nyll/SchemeTheory/Morphisms/SeparatedQuasiCompactDescent.lean
 Nyll/SchemeTheory/Morphisms/SmoothDimensionCharts.lean
 Nyll/SchemeTheory/Morphisms/SmoothReducedReduced.lean
 Nyll/SchemeTheory/Morphisms/SmoothRelativeDimension.lean
+Nyll/SchemeTheory/Morphisms/SmoothSectionLifting.lean
 Nyll/SchemeTheory/ProjectiveSpace/AwayRatio.lean
 Nyll/SchemeTheory/ProjectiveSpace/BaseChange.lean
 Nyll/SchemeTheory/ProjectiveSpace/Basic.lean
 Nyll/SchemeTheory/ProjectiveSpace/Cover.lean
 Nyll/SchemeTheory/ProjectiveSpace/ProjectiveLinePolynomialChartBaseChange.lean
 Nyll/SchemeTheory/ProjectiveSpace/ProjectiveLineRatFuncCoordinate.lean
+Nyll/SchemeTheory/RingTheory/AdicCompletion/AdicCompletionLocalRing.lean
+Nyll/SchemeTheory/RingTheory/AdicCompletion/AdicCompletionNoetherian.lean
+Nyll/SchemeTheory/RingTheory/AdicCompletion/FaithfullyFlat.lean
+Nyll/SchemeTheory/RingTheory/AdicCompletion/FiniteModules.lean
 Nyll/SchemeTheory/RingTheory/AlgHomInjectiveFinite.lean
 Nyll/SchemeTheory/RingTheory/AlgebraNeZeroAlgebraicIndependentIsIntegralPowSmul.lean
 Nyll/SchemeTheory/RingTheory/Descent/EtaleAtPrimeNormality.lean
@@ -1537,7 +1663,9 @@ Nyll/SchemeTheory/RingTheory/Flat/RingHomQuasiFiniteCodescendsAlongFaithfullyFla
 Nyll/SchemeTheory/RingTheory/Flat/TensorInjectivity.lean
 Nyll/SchemeTheory/RingTheory/Flat/TorLocalCriterion.lean
 Nyll/SchemeTheory/RingTheory/Henselian/AlgHomLiftEtale.lean
+Nyll/SchemeTheory/RingTheory/Henselian/AlgHomLiftIsSmoothAt.lean
 Nyll/SchemeTheory/RingTheory/Henselian/CompleteOrthogonalIdempotentsLocalRingQuotient.lean
+Nyll/SchemeTheory/RingTheory/Henselian/IsIntegral.lean
 Nyll/SchemeTheory/RingTheory/Henselian/ModuleFinite.lean
 Nyll/SchemeTheory/RingTheory/Henselian/UniqueIsIdempotentElemMkEq.lean
 Nyll/SchemeTheory/RingTheory/IdealMapComapEqSelfMapIncludeLeftEqMapIncludeRight.lean
@@ -1554,6 +1682,7 @@ Nyll/SchemeTheory/RingTheory/LinearAlgebra/ModuleFiniteKerLeRange.lean
 Nyll/SchemeTheory/RingTheory/LinearAlgebra/ModuleFreeCokerKerBaseChange.lean
 Nyll/SchemeTheory/RingTheory/LinearAlgebra/ModuleFreeQuotientRange.lean
 Nyll/SchemeTheory/RingTheory/LinearAlgebra/ModuleKerBaseChangeField.lean
+Nyll/SchemeTheory/RingTheory/LinearAlgebra/ModuleNotMemFreeLocalizedModule.lean
 Nyll/SchemeTheory/RingTheory/LinearAlgebra/RankLocalization.lean
 Nyll/SchemeTheory/RingTheory/LinearAlgebra/SquareZeroProjectiveModules.lean
 Nyll/SchemeTheory/RingTheory/Localization/FiberLocalizationQuotient.lean
@@ -1569,10 +1698,12 @@ Nyll/SchemeTheory/RingTheory/Polynomial/FwdDiffIterSuccEqZeroIffPolynomialNatDeg
 Nyll/SchemeTheory/RingTheory/Polynomial/HomogeneousIdealHomogeneousPosMemNotMem.lean
 Nyll/SchemeTheory/RingTheory/Polynomial/MvPolynomialHomogeneous.lean
 Nyll/SchemeTheory/RingTheory/Polynomial/MvPolynomialNeZeroIrreducibleMap.lean
+Nyll/SchemeTheory/RingTheory/Polynomial/MvPowerSeriesNoetherian.lean
 Nyll/SchemeTheory/RingTheory/Polynomial/PolynomialIrreducibleMapMapAlgebraicClosure.lean
 Nyll/SchemeTheory/RingTheory/Polynomial/PolynomialIsUnitAevalSubMemMaximalIdealImpEq.lean
 Nyll/SchemeTheory/RingTheory/PushoutKernel.lean
 Nyll/SchemeTheory/RingTheory/Reduced/AlgebraTensorNilradicalIsPrime.lean
+Nyll/SchemeTheory/RingTheory/Reduced/AlgebraTensorReducedPerfectField.lean
 Nyll/SchemeTheory/RingTheory/Reduced/ModuleProjectiveReduced.lean
 Nyll/SchemeTheory/RingTheory/RegularLocal/CommonRegularElement.lean
 Nyll/SchemeTheory/RingTheory/RegularLocal/FlatLocalAscent.lean
@@ -1627,11 +1758,14 @@ Preserved earlier-source attribution: Nyll/ValuedFieldTheory/ANTHROPIC_FLT_ATTRI
 Earlier copyright holders and authors are not replaced by Anthropic.
 
 Nyll/ValuedFieldTheory/Valuation/Completion/AdicCompletion.lean
+Nyll/ValuedFieldTheory/Valuation/Completion/DVRAdicCompletionIsDomainDVRIsAdicComplete.lean
 Nyll/ValuedFieldTheory/Valuation/DiscreteValuationField/AlgebraStandardSmoothDVRLocalizationAtPrime.lean
+Nyll/ValuedFieldTheory/Valuation/DiscreteValuationField/DVRPrimesOverIntegralClosureEqRange.lean
 Nyll/ValuedFieldTheory/Valuation/DiscreteValuationField/IdealHeightEqOneDVRLocalizationAtPrime.lean
 Nyll/ValuedFieldTheory/Valuation/DiscreteValuationField/IntegrallyClosedDVR.lean
 Nyll/ValuedFieldTheory/Valuation/DiscreteValuationField/IntegrallyClosedDVRLocalization.lean
 Nyll/ValuedFieldTheory/Valuation/DiscreteValuationField/LocalRingValuationSubringDVRDominates.lean
+Nyll/ValuedFieldTheory/Valuation/Subring/Arithmetic/MemSubMemNonunits.lean
 Nyll/ValuedFieldTheory/Valuation/Subring/Discrete/DVRAlgebraMapMemFinite.lean
 Nyll/ValuedFieldTheory/Valuation/Subring/Discrete/DVRAlgebraMapMemSeparable.lean
 Nyll/ValuedFieldTheory/Valuation/Subring/Discrete/IsPrincipalIdealRing.lean
@@ -1661,6 +1795,32 @@ Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten, Naganori Yamaguchi (assisted by OpenAI Codex)
 
+Nyll/EtaleFundamentalGroups/Inertia/NormalizationAffineBaseLocalization.lean
+Copyright (c) 2025 Andrew Yang. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andrew Yang, Naganori Yamaguchi (assisted by OpenAI Codex)
+
+Nyll/EtaleFundamentalGroups/Purity/CechTensorCoefficients.lean
+Copyright (c) 2024 Joël Riou. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joël Riou, Kim Morrison
+
+The single-factor differential calculation is adapted from Mathlib's
+`Algebra/Homology/Monoidal.lean` at revision
+065356127b1dc0016f66b7283ce0ce2c4055aa55:
+https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/Algebra/Homology/Monoidal.lean
+The general coefficient comparison is by Naganori Yamaguchi
+(assisted by OpenAI Codex).
+
+Nyll/EtaleFundamentalGroups/StrictHenselian/OriginalFractionFieldGaloisTopology.lean
+Copyright (c) 2024 Nailin Guan. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Nailin Guan, Yuyang Zhao, Jujian Zhang,
+Naganori Yamaguchi (assisted by OpenAI Codex)
+
 Nyll/EtaleFundamentalGroups/StrictHenselian/PointedEtaleNeighborhoods.lean
 Copyright (c) 2026 Joël Riou. All rights reserved.
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
@@ -1671,6 +1831,12 @@ The initially-small argument is extracted from Mathlib/AlgebraicGeometry/Sites/E
 at https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/AlgebraicGeometry/Sites/EtalePoint.lean.
 The bottom-topology point and arbitrary-field generalization are by
 Naganori Yamaguchi (assisted by OpenAI Codex).
+
+Nyll/SchemeTheory/Affine/FlatBaseChangeSections.lean
+Copyright (c) 2025 Andrew Yang. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andrew Yang, Naganori Yamaguchi (assisted by OpenAI Codex)
 
 Nyll/SchemeTheory/CategoryTheory/DescentComparison.lean
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
@@ -1696,12 +1862,45 @@ Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Merten, Naganori Yamaguchi (assisted by OpenAI Codex)
 
+Nyll/SchemeTheory/Gluing/RelativePullback.lean
+Copyright (c) 2021 Andrew Yang. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andrew Yang, Naganori Yamaguchi (assisted by OpenAI Codex)
+
+Nyll/SchemeTheory/GroupSchemes/HopfAlgebra/MonoidAlgebraConnected.lean
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+
+The inverse character-map construction follows the existing Mathlib construction:
+Mathlib/RingTheory/Bialgebra/MonoidAlgebra.lean
+Copyright (c) 2025 Amelia Livingston, Yaël Dillies, Michał Mrugała.
+
 Nyll/SchemeTheory/HomologicalAlgebra/ExtAdjunctionAcyclic.lean
 Copyright (c) 2025 Nailin Guan. All rights reserved.
 Copyright (c) 2026 Joël Riou. All rights reserved.
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nailin Guan, Joël Riou, Naganori Yamaguchi (assisted by OpenAI Codex)
+
+Nyll/SchemeTheory/Modules/FiniteType/FiniteTypeIteratedSlice.lean
+Copyright (c) 2024 Joël Riou. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joël Riou; Naganori Yamaguchi (assisted by OpenAI Codex)
+
+Nyll/SchemeTheory/Modules/FiniteType/FiniteTypeLocality.lean
+Copyright (c) 2024 Joël Riou. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joël Riou; Naganori Yamaguchi (assisted by OpenAI Codex)
+
+Nyll/SchemeTheory/Modules/FiniteType/FiniteTypePushforward.lean
+Copyright (c) 2024 Joël Riou. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joël Riou; Naganori Yamaguchi (assisted by OpenAI Codex)
 
 Nyll/SchemeTheory/RingTheory/Ramification/FiniteInvariantRingImage.lean
 Copyright (c) 2024 Thomas Browning. All rights reserved.

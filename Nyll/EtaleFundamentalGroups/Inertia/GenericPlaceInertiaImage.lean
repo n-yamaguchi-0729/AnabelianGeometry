@@ -23,13 +23,15 @@ open EtaleFundamentalGroups.Inertia
 
 namespace AnabelianGeometry.WeightFiltration
 
+universe u
+
 attribute [local instance] normalizationCommAlgGaloisAction
 
 /-- At the literal function field, the two actual inertia images coincide. -/
 theorem genericPlaceInertia_eq_absoluteInertiaImage
-    {k : Type} [Field k] (U : Scheme) [IsIntegral U]
+    {k : Type u} [Field k] (U : Scheme.{u}) [IsIntegral U]
     [Algebra k U.functionField]
-    {Ω : Type} [Field Ω] [Algebra U.functionField Ω]
+    {Ω : Type u} [Field Ω] [Algebra U.functionField Ω]
     [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
     (p : Place k U.functionField) [Algebra p.toValuationSubring Ω]
     [IsScalarTower p.toValuationSubring U.functionField Ω]

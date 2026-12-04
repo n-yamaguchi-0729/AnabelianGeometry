@@ -6,9 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCoverH1Numerics
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCoverH1Degree
-public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.PositiveGenusCover
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.OpenCurves.OpenCoverH1Numerics
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.ProperCoverH1Degree
+public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.ProperCurves.PositiveGenusCover
 public import Nyll.AnabelianGeometry.GeometricFundamentalGroup.CoverCohomologyTransport
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
 public import Nyll.SchemeTheory.Pi1.Affine.Over

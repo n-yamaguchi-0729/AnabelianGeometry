@@ -1,54 +1,53 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.FiniteField.AdicBoundaryFrobeniusRange
-import Nyll.AnabelianGeometry.FiniteField.AdicBoundaryResidues
-import Nyll.AnabelianGeometry.FiniteField.BoundaryCoefficientPeriod
-import Nyll.AnabelianGeometry.FiniteField.BoundaryFrobeniusPointCount
-import Nyll.AnabelianGeometry.FiniteField.BoundaryFrobeniusPowers
-import Nyll.AnabelianGeometry.FiniteField.BoundaryInertiaSeparation
-import Nyll.AnabelianGeometry.FiniteField.BoundaryPermutationTrace
-import Nyll.AnabelianGeometry.FiniteField.CompactificationH1
-import Nyll.AnabelianGeometry.FiniteField.ConstantCoverFunctionFieldImage
-import Nyll.AnabelianGeometry.FiniteField.ConstantCoverModel
-import Nyll.AnabelianGeometry.FiniteField.CuspCosetGeometry
-import Nyll.AnabelianGeometry.FiniteField.DecompositionLiftSeparation
-import Nyll.AnabelianGeometry.FiniteField.EllAdicBoundaryFrobenius
-import Nyll.AnabelianGeometry.FiniteField.EllAdicBoundarySequence
-import Nyll.AnabelianGeometry.FiniteField.FrobeniusPointDescent
-import Nyll.AnabelianGeometry.FiniteField.GenusZeroConstantModel
-import Nyll.AnabelianGeometry.FiniteField.GeometricBoundaryCount
-import Nyll.AnabelianGeometry.FiniteField.FullConstantBoundaryDomination
-import Nyll.AnabelianGeometry.FiniteField.GeometricBoundaryPlaceCardinality
-import Nyll.AnabelianGeometry.FiniteField.KummerCharacterInclusion
-import Nyll.AnabelianGeometry.FiniteField.KummerPointSeparation
-import Nyll.AnabelianGeometry.FiniteField.KummerReductionTorsion
-import Nyll.AnabelianGeometry.FiniteField.LangCoverPointEvaluation
-import Nyll.AnabelianGeometry.FiniteField.NativeKummerFiber
-import Nyll.AnabelianGeometry.FiniteField.NativeLangConstantDisplacement
-import Nyll.AnabelianGeometry.FiniteField.NativeLangFiber
-import Nyll.AnabelianGeometry.FiniteField.OpenKummerReductionSurjective
-import Nyll.AnabelianGeometry.FiniteField.OpenKummerSemilinearPullback
-import Nyll.AnabelianGeometry.FiniteField.OpenPrimeToFrobenius
-import Nyll.AnabelianGeometry.FiniteField.PicardNormAnnihilation
-import Nyll.AnabelianGeometry.FiniteField.PicardNormFixed
-import Nyll.AnabelianGeometry.FiniteField.PointCount
-import Nyll.AnabelianGeometry.FiniteField.ProperCoverPicardArtin
-import Nyll.AnabelianGeometry.FiniteField.ProperCoverRamification
-import Nyll.AnabelianGeometry.FiniteField.ProperGeometricHilbertDetection
-import Nyll.AnabelianGeometry.FiniteField.ProperH1Intrinsic
-import Nyll.AnabelianGeometry.FiniteField.ProperHilbertFixedPoints
-import Nyll.AnabelianGeometry.FiniteField.ProperKummerPrimeToKernel
-import Nyll.AnabelianGeometry.FiniteField.ProperKummerReductionSurjective
-import Nyll.AnabelianGeometry.FiniteField.ProperKummerTorsionFree
-import Nyll.AnabelianGeometry.FiniteField.ProperKummerWeilCoordinates
-import Nyll.AnabelianGeometry.FiniteField.ProperPrimeToFrobenius
-import Nyll.AnabelianGeometry.FiniteField.RationalBoundarySequence
-import Nyll.AnabelianGeometry.FiniteField.RationalConfigurationUnitChart
-import Nyll.AnabelianGeometry.FiniteField.RationalPointTower
-import Nyll.AnabelianGeometry.FiniteField.CompactifiedOpenCoverBoundary
-import Nyll.AnabelianGeometry.FiniteField.FullConstantOpenCoverDomination
-import Nyll.AnabelianGeometry.FiniteField.GrownCoverCompactification
+public import Nyll.AnabelianGeometry.FiniteField.BoundaryCoefficientPeriod
+public import Nyll.AnabelianGeometry.FiniteField.BoundaryFrobeniusPointCount
+public import Nyll.AnabelianGeometry.FiniteField.BoundaryFrobeniusPowers
+public import Nyll.AnabelianGeometry.FiniteField.BoundaryInertiaSeparation
+public import Nyll.AnabelianGeometry.FiniteField.BoundaryPermutationTrace
+public import Nyll.AnabelianGeometry.FiniteField.CompactificationH1
+public import Nyll.AnabelianGeometry.FiniteField.ConstantCoverFunctionFieldImage
+public import Nyll.AnabelianGeometry.FiniteField.ConstantCoverModel
+public import Nyll.AnabelianGeometry.FiniteField.CuspCosetGeometry
+public import Nyll.AnabelianGeometry.FiniteField.DecompositionLiftSeparation
+public import Nyll.AnabelianGeometry.FiniteField.EllAdicBoundaryFrobenius
+public import Nyll.AnabelianGeometry.FiniteField.FrobeniusPointDescent
+public import Nyll.AnabelianGeometry.FiniteField.GenusZeroConstantModel
+public import Nyll.AnabelianGeometry.FiniteField.GeometricBoundaryCount
+public import Nyll.AnabelianGeometry.FiniteField.OriginalOpenBoundaryGeometry
+public import Nyll.AnabelianGeometry.FiniteField.FullConstantBoundaryDomination
+public import Nyll.AnabelianGeometry.FiniteField.GeometricBoundaryPlaceCardinality
+public import Nyll.AnabelianGeometry.FiniteField.KummerPointSeparation
+public import Nyll.AnabelianGeometry.FiniteField.KummerReductionTorsion
+public import Nyll.AnabelianGeometry.FiniteField.LangCoverPointEvaluation
+public import Nyll.AnabelianGeometry.FiniteField.NativeKummerFiber
+public import Nyll.AnabelianGeometry.FiniteField.NativeLangConstantDisplacement
+public import Nyll.AnabelianGeometry.FiniteField.NativeLangFiber
+public import Nyll.AnabelianGeometry.FiniteField.PicardNormAnnihilation
+public import Nyll.AnabelianGeometry.FiniteField.PicardNormFixed
+public import Nyll.AnabelianGeometry.FiniteField.PointCount
+public import Nyll.AnabelianGeometry.FiniteField.ProperGeometricHilbertDetection
+public import Nyll.AnabelianGeometry.FiniteField.RationalConfigurationUnitChart
+public import Nyll.AnabelianGeometry.FiniteField.RationalPointTower
+public import Nyll.AnabelianGeometry.FiniteField.FullConstantOpenCoverDomination
+public import Nyll.AnabelianGeometry.FiniteField.GrownCoverCompactification
+public import Nyll.AnabelianGeometry.FiniteField.ConstantCovers.All
+public import Nyll.AnabelianGeometry.FiniteField.Frobenius.All
+public import Nyll.AnabelianGeometry.FiniteField.Inertia.All
+public import Nyll.AnabelianGeometry.FiniteField.Kummer.All
+public import Nyll.AnabelianGeometry.FiniteField.PointSections.All
+public import Nyll.AnabelianGeometry.FiniteField.RayClass.All
+public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.All
+public import Nyll.AnabelianGeometry.FiniteField.BoundaryDeckTrace
+public import Nyll.AnabelianGeometry.FiniteField.GeometricBoundaryAction
+public import Nyll.AnabelianGeometry.FiniteField.MarkedModels.All
+public import Nyll.AnabelianGeometry.FiniteField.TameMixedInertiaLiteralBoundary
+public import Nyll.AnabelianGeometry.FiniteField.AffineCurves.All
+public import Nyll.AnabelianGeometry.FiniteField.OpenCurves.All
+public import Nyll.AnabelianGeometry.FiniteField.ProperCurves.All

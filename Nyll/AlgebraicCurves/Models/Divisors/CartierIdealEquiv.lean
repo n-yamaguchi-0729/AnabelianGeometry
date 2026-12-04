@@ -92,20 +92,17 @@ theorem cartierModulus_antitone {I J : M.C.IdealSheafData}
     M.cartierModulus J hJ ≤ M.cartierModulus I hI :=
   fun w => M.cartierMultiplicity_antitone hI hJ hIJ (M.placeEquiv.symm w)
 
-variable [IsAlgClosed K]
-
 /-- Every finite point-ideal product is an actual effective Cartier ideal. -/
 theorem pointIdealProduct_isInvertible (D : Modulus K F) :
     (M.pointIdealProduct D).IsInvertible := by
   classical
   unfold pointIdealProduct
   have hp : ∀ w : Place K F,
-      ((pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2).ker ^ D w).IsInvertible := by
+      (Modulus.closedPointIdeal (M.placeEquiv.symm w).1
+        (M.placeEquiv.symm w).2 ^ D w).IsInvertible := by
     intro w
-    exact (Scheme.Hom.isInvertible_ker_of_comp_eq_id _
-      (pointOfClosedPoint_comp M.toBase (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2)).pow (D w)
+    exact (Modulus.closedPointIdeal_isInvertible M.toBase
+      (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).pow (D w)
   induction D.support using Finset.induction_on with
   | empty =>
     rw [Finset.prod_empty]

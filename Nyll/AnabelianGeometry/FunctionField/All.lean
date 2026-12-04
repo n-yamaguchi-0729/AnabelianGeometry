@@ -1,21 +1,37 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.FunctionField.PlacewiseAdditivity
-import Nyll.AnabelianGeometry.FunctionField.SimultaneousRiemannRoch
-import Nyll.AnabelianGeometry.FunctionField.MinimalPencils
-import Nyll.AnabelianGeometry.FunctionField.ThreePointPencil
-import Nyll.AnabelianGeometry.FunctionField.PencilNormalization
-import Nyll.AnabelianGeometry.FunctionField.TamagawaPencilComparison
-import Nyll.AnabelianGeometry.FunctionField.MinimalPencilGeneration
-import Nyll.AnabelianGeometry.FunctionField.TamagawaAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.PlacewiseAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.SimultaneousRiemannRoch
+public import Nyll.AnabelianGeometry.FunctionField.MinimalPencils
+public import Nyll.AnabelianGeometry.FunctionField.ThreePointPencil
+public import Nyll.AnabelianGeometry.FunctionField.PencilNormalization
+public import Nyll.AnabelianGeometry.FunctionField.ThreePointPencilComparison
+public import Nyll.AnabelianGeometry.FunctionField.MinimalPencilGeneration
+public import Nyll.AnabelianGeometry.FunctionField.PrincipalUnitAdditivity
 
-import Nyll.AnabelianGeometry.FunctionField.CofinalConstantStageAdditivity
-import Nyll.AnabelianGeometry.FunctionField.ConstantStageRayAdditivity
-import Nyll.AnabelianGeometry.FunctionField.GenericSourceSchemeReconstruction
-import Nyll.AnabelianGeometry.FunctionField.TamagawaSchemeReconstruction
+public import Nyll.AnabelianGeometry.FunctionField.CofinalConstantStageAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.ConstantStageRayAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.GenericSourceSchemeReconstruction
+public import Nyll.AnabelianGeometry.FunctionField.CurveModelsFromMultiplicativeMap
+public import Nyll.AnabelianGeometry.FunctionField.CofiniteConstantAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.CofiniteValueExtension
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalAffineIdentities
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalConstantAdditivity
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalFieldCompatibility
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalFieldEquiv
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalFieldMap
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalGeneratorValues
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalMinimalFunctions
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalMinimalGeneration
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalMinimalPencils
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalPencilComparison
+public import Nyll.AnabelianGeometry.FunctionField.SemilocalPrescribedPole
+public import Nyll.AnabelianGeometry.FunctionField.ShiftedSectionMinimality
 
 /-! # Function-field reconstruction -/

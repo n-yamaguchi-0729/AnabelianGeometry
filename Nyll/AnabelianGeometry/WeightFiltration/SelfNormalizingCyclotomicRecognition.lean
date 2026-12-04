@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AnabelianGeometry.WeightFiltration.TransportedCandidateAllOpenTests
-import Nyll.AnabelianGeometry.CuspidalInertia.BoundaryInertiaRecognition
+public import Nyll.AnabelianGeometry.WeightFiltration.TransportedCandidateAllOpenTests
+public import Nyll.AnabelianGeometry.CuspidalInertia.BoundaryInertiaRecognition
 
 /-! # Intrinsic self-normalizing cyclotomic subgroup recognition
 
@@ -13,6 +15,8 @@ This target-only criterion uses Nakamura's intrinsic geometric self-normalizer
 condition. All open-subgroup tests are constructed by the imported geometric
 owner. There is no source curve, transported candidate, or source centralizer.
 -/
+
+public section
 
 noncomputable section
 

@@ -29,9 +29,11 @@ open SchemeTheory EtaleFundamentalGroups.Inertia
 
 namespace AnabelianGeometry.WeightFiltration
 
-variable {K F : Type} [Field K] [Field F] [Algebra K F]
-  (X : Scheme) [IsIntegral X] [Algebra F X.functionField]
-  {Ω : Type} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
+universe u
+
+variable {K F : Type u} [Field K] [Field F] [Algebra K F]
+  (X : Scheme.{u}) [IsIntegral X] [Algebra F X.functionField]
+  {Ω : Type u} [Field Ω] [Algebra X.functionField Ω] [Algebra F Ω]
   [IsScalarTower F X.functionField Ω]
   [IsSepClosed Ω] [IsSepClosure X.functionField Ω] [IsSepClosure F Ω]
   (p : Place K F) [Algebra p.toValuationSubring Ω]

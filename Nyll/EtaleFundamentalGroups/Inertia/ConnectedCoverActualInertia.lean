@@ -46,11 +46,11 @@ attribute [local instance]
 /-- At the same actual localized prime, inertia maps to the exact intersection
 with the image of the pointed covering fundamental group. -/
 theorem connectedCover_actualPlaceInertia_image
-    {U : Scheme} [IsIntegral U] [IsNormalIntegral U]
+    {U : Scheme.{u}} [IsIntegral U] [IsNormalIntegral U]
     [IsLocallyNoetherian U] [ConnectedSpace U]
-    (Ω : Type) [Field Ω] [Algebra U.functionField Ω]
+    (Ω : Type u) [Field Ω] [Algebra U.functionField Ω]
     [IsSepClosure U.functionField Ω] [IsSepClosed Ω]
-    {k : Type} [Field k] [Algebra k U.functionField]
+    {k : Type u} [Field k] [Algebra k U.functionField]
     (v : Place k U.functionField)
     (Q : Ideal (integralClosure v.toValuationSubring Ω)) [Q.IsPrime]
     (W : FiniteEtale U) [IsConnected W]

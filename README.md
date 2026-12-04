@@ -3,52 +3,19 @@
 [![Lean](https://github.com/n-yamaguchi-0729/AnabelianGeometry/actions/workflows/lean.yml/badge.svg)](https://github.com/n-yamaguchi-0729/AnabelianGeometry/actions/workflows/lean.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-This Lean component of [NYLL](https://github.com/n-yamaguchi-0729/NYLL) studies the recovery of algebraic curves from
-their étale fundamental groups, with results on genus-zero reconstruction
-over finitely generated fields of characteristic zero, geometric slimness and explicit fundamental-group calculations.
-The [mathematical guide](https://n-yamaguchi-0729.github.io/NYLL/libraries/anabelian-geometry/) presents the reconstruction theorems and geometric applications
-with links to their formal proofs.
+This Lean library studies how arithmetic étale fundamental groups determine curves. It includes affine reconstruction over number fields and finite fields, results for geometrically solvable quotients, and the structure of geometric fundamental groups in characteristic zero. The [mathematical guide](https://n-yamaguchi-0729.github.io/NYLL/libraries/anabelian-geometry/) gives the statements and hypotheses.
 
-## Formalization target and source documents
-
-- [Implementation plan](docs/mochizuki/MochizukiThmFormalizationPlan_20261113.md)
-
-## Existing implementation
-
-The existing code studies the recovery of algebraic curves from their étale
-fundamental groups, with results on genus-zero reconstruction over finitely
-generated fields of characteristic zero, geometric slimness, and explicit
-fundamental-group calculations. The
-[mathematical guide](https://n-yamaguchi-0729.github.io/NYLL/libraries/anabelian-geometry/)
-presents these existing results with links to their formal proofs.
-
-### Existing scope
-
-<!-- nyll-publication:anabelian-scope:begin -->
-The arithmetic results concern smooth geometrically integral genus-zero curves
-over fields finitely generated over the rationals with at least three geometric punctures. The geometric
-slimness and fundamental-group calculations below concern algebraically closed
-fields of characteristic zero.
-<!-- nyll-publication:anabelian-scope:end -->
-
-### Existing main results
+## Main results
 
 | Result | Mathematical content |
 | --- | --- |
-| [Grothendieck’s conjecture for genus-zero curves over finitely generated fields — weak reconstruction](Nyll/AnabelianGeometry/WeightFiltration/GenusZeroNakamura.lean#L647) | For opens in smooth proper geometrically integral genus-zero curves over a field finitely generated over the rationals, each with at least three geometric punctures, an isomorphism of pointed arithmetic fundamental groups over G_k implies an isomorphism of the curves over k. This does not identify the induced group map with the supplied isomorphism. |
-| [Proper curve slimness](Nyll/AnabelianGeometry/GeometricFundamentalGroup/ProperCurveSlim.lean) | Slimness of the étale fundamental group of a smooth proper curve model of genus at least two. |
-| [Open curve slimness](Nyll/AnabelianGeometry/GeometricFundamentalGroup/OpenCurveSlim.lean) | Slimness for an open curve with nonempty boundary and `2g + r − 2 > 0`, under the stated normality, local Noetherianity and quasi-compactness hypotheses. |
-
-A profinite group is slim if every open subgroup has trivial centralizer in the ambient group.
-
-### Incomplete results
-
-<!-- nyll-publication:anabelian-reconstruction:begin -->
-Realization of a prescribed arithmetic fundamental-group isomorphism by the
-reconstructed curve map, uniqueness in that correspondence, and reconstruction
-for general hyperbolic curves of positive genus or more general finitely
-generated characteristic-zero fields remain unfinished.
-<!-- nyll-publication:anabelian-reconstruction:end -->
+| [Affine étale Isom over a number field](Nyll/AnabelianGeometry/GrothendieckConjecture/Full/NumberField/AffineCurves/NumberFieldFullAffineIsom.lean#L187) | For hyperbolic affine curves over a number field, curve isomorphisms correspond bijectively to continuous outer isomorphisms of the full étale fundamental groups over the absolute Galois group. |
+| [Geometric three-step quotient in characteristic zero](Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/NumberField/ThreeStep/AffineCurves/NumberFieldThreeStepAffineIsom.lean#L41) | Over a field finitely generated over the rationals, the affine theorem relates curve isomorphisms to the actions on geometric abelianization induced by three-step outer isomorphisms. |
+| [Marked full group over a finite field](Nyll/AnabelianGeometry/GrothendieckConjecture/Full/FiniteField/AffineCurves/MarkedAffineCurveIsom.lean#L319) | The affine curve isomorphism map is bijective for the marked full fundamental-group classes in the finite-field theorem. |
+| [Three-step reconstruction over a finite field](Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/FiniteField/ThreeStep/AffineCurves/ThreeStepAffineCurveReconstruction.lean#L229) | A compatible three-step group isomorphism yields an affine curve isomorphism under the hypotheses of the finite-field theorem. |
+| [Mixed quotients over finitely generated fields](Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/NumberField/MixedQuotient/PuncturedCurves/FinitelyGeneratedMixedPuncturedCurveReconstruction.lean#L30) | With at least three geometric punctures on the source, a marked mixed isomorphism gives the full geometric abelian action of a unique curve isomorphism over a characteristic-zero finitely generated field. |
+| [Mixed quotients over finite fields](Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/FiniteField/MixedQuotient/AffineCurves/MixedAffineCurveReconstruction.lean#L256) | With at least three geometric punctures on the source and a prime in the selected set different from the characteristic, the reconstructed semilinear isomorphism realizes the marked first quotient up to geometric conjugation. |
+| [The pro-ℓ metabelian Isom theorem](Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/GenusZero/Metabelian/PuncturedCurves/PuncturedGenusZeroIsom.lean#L42) | For hyperbolic genus-zero curves over a field finitely generated over the rationals, curve isomorphisms correspond to marked outer isomorphisms of the geometrically pro-ℓ metabelian groups. |
 
 ## Public API
 
