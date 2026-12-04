@@ -253,11 +253,23 @@ def check_nanoda_output(path, selected_count):
     return {"checkedDeclarationsIncludingDependencies": int(counts[0]), "strictThreeAxioms": True}
 
 
+def check_module_replay(text, expected):
+    """Require the official v4.36 checker to report each planned project module."""
+    actual = re.findall(r"^replaying (\S+)$", text, re.MULTILINE)
+    require(expected and len(actual) == len(expected) and set(actual) == set(expected),
+            "Official leanchecker did not report the exact project module set")
+    return {"officialModuleReplay": "PASS", "moduleCount": len(actual),
+            "importsRecheckedFromEmpty": False}
+
+
 class Pipeline:
     def __init__(self, args):
         self.args = args
         self.phase = getattr(args, "phase", "full")
         require(self.phase in PHASE_STAGES, "Invalid verification phase")
+        self.module_replay = getattr(args, "module_replay", False)
+        require(not self.module_replay or (self.phase == "replay" and args.shard == "all"),
+                "Module replay requires the whole project manifest and the replay phase")
         self.nanoda_threads = getattr(args, "nanoda_threads", 1)
         require(type(self.nanoda_threads) is int and self.nanoda_threads in (1, 2),
                 "NanoDa threads must be 1 or 2")
@@ -318,6 +330,10 @@ class Pipeline:
         prefix = Path(self.capture(["lake", "env", "lean", "--print-prefix"])).resolve()
         self.lean = prefix / "bin/lean"
         require(self.lean.is_file(), "Missing active Lean executable")
+        if self.module_replay:
+            self.leanchecker = prefix / "bin/leanchecker"
+            require(self.leanchecker.is_file(), "Missing official Lean checker")
+            self.paths.append(self.leanchecker)
         self.paths += [self.lean, prefix / "src/lean/Lean/Replay.lean"]
         self.paths += sorted((prefix / "lib/lean/Lean").glob("Replay.olean*"))
         self.paths += sorted((prefix / "lib/lean").glob("libleanshared*.so"))
@@ -530,6 +546,10 @@ class Pipeline:
             exact_audit = self.phase == "proof" and "replayClosureLimit" in self.config
             exact_replay_shard = self.phase == "replay" and self.args.shard.startswith("replay-")
             required = list(PHASE_STAGES[self.phase])
+            if self.module_replay:
+                require("replayClosureLimit" not in self.config,
+                        "Module replay and fresh replay shard auditing are different modes")
+                required[-1] = "module-replay"
             if exact_audit:
                 required.append("exact-replay-audit")
             if exact_replay_shard:
@@ -571,7 +591,13 @@ class Pipeline:
 
                 self.stage("exact-replay-audit", [*replay_cmd, "--audit-coverage", str(plan)],
                            output=log, validate=seal_exact_audit, artifacts=[plan, receipt])
-            if self.phase in ("full", "replay"):
+            if self.module_replay:
+                self.stage("module-replay", ["lake", "env", str(self.leanchecker), "-v", *roots],
+                           validate=lambda: check_module_replay(
+                               (self.out / "module-replay.log").read_text(),
+                               set(self.manifest["moduleRows"])),
+                           environment={"LEAN_NUM_THREADS": "1"})
+            elif self.phase in ("full", "replay"):
                 args = roots
                 evidence = []
                 if exact_replay_shard:
@@ -619,6 +645,8 @@ def main(argv=None):
                         help="NanoDa checker threads only; does not change Lean or job parallelism")
     parser.add_argument("--phase", choices=tuple(PHASE_STAGES), default="full",
                         help="CI runs both proof and replay; only full can issue a full PASS receipt")
+    parser.add_argument("--module-replay", action="store_true",
+                        help="Replay each local module against its imports, not from empty")
     args = parser.parse_args(argv)
     try:
         return Pipeline(args).execute()

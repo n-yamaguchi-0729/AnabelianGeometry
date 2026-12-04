@@ -51,9 +51,10 @@ lake --wfail build
 
 The [Lean workflow](https://github.com/n-yamaguchi-0729/AnabelianGeometry/actions/workflows/lean.yml)
 builds the library, audits declarations and axioms, and checks exported proofs
-with the independent NanoDa checker. It does not run a separate replay from an
-empty environment with the official Lean kernel. See the workflow run for the
-result of each check.
+with the independent NanoDa checker. The official Lean checker also replays
+each project module against its compiled imports; the job requires the exact
+audited module set. The separate whole-environment replay, including external
+dependencies, is available through the `full-kernel-replay` manual input.
 
 ## Authorship
 

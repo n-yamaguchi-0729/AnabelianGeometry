@@ -5,13 +5,18 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full-kernel-replay:
+        description: "Recheck the entire dependency environment from empty"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
   group: lean-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   library-procgroups:
@@ -257,12 +262,12 @@ jobs:
       target: +Nyll.All
 
   verify:
-    name: NanoDa and strict declaration audit
+    name: NanoDa, declaration audit and official Lean kernel replay
     needs: all
     if: github.event.repository.private == false
     uses: ./.github/workflows/proof-check.yml
     with:
-      kernel-replay: false
+      module-replay: ${{ !inputs.full-kernel-replay }}
 
   publish-cache:
     name: Publish verified Lean cache

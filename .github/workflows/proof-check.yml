@@ -12,6 +12,9 @@ on:
       kernel-replay:
         type: boolean
         default: true
+      module-replay:
+        type: boolean
+        default: false
       nanoda-threads:
         type: number
         default: 1
@@ -76,6 +79,7 @@ jobs:
       VERIFY_SHARD: ${{ matrix.shard }}
       NANODA_THREADS: ${{ inputs.nanoda-threads }}
       VERIFY_PHASE: ${{ matrix.phase }}
+      MODULE_REPLAY: ${{ inputs.module-replay }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -147,7 +151,11 @@ jobs:
             --output "$RUNNER_TEMP/verification/setup"
       - name: Run the mandatory verification phase
         run: |
-          python3 -u -B .github/scripts/publication/verification/verify.py \
+          args=()
+          if [[ "$MODULE_REPLAY" == true && "$VERIFY_PHASE" == replay ]]; then
+            args+=(--module-replay)
+          fi
+          python3 -u -B .github/scripts/publication/verification/verify.py "${args[@]}" \
             --package-root "$GITHUB_WORKSPACE" \
             --manifest "$RUNNER_TEMP/verification/modules.json" \
             --config "$SCOPE_CONFIG" --shard "$VERIFY_SHARD" --nanoda-threads "$NANODA_THREADS" --phase "$VERIFY_PHASE" \

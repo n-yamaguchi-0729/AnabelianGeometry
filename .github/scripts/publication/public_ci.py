@@ -109,7 +109,7 @@ def nyll_cft_checkpoint():
               if "." in selector else ""), "library": selector} for selector in selectors]
 
 
-def library_workflow(ordered, *, modules=None, publish_cache=True, proof_only=False):
+def library_workflow(ordered, *, modules=None, publish_cache=True, proof_only=False, module_replay=False):
     """One library/sublibrary per job, with a cache handoff between jobs."""
     text = """name: Lean
 
@@ -160,6 +160,19 @@ jobs:
         text = text.replace("    name: NanoDa and Lean kernel replay\n",
                             "    name: NanoDa and strict declaration audit\n")
         text += "    with:\n      kernel-replay: false\n"
+    if module_replay:
+        if proof_only:
+            raise ValueError("Cannot enable module replay in a proof-only workflow")
+        text = text.replace("  workflow_dispatch:\n", """  workflow_dispatch:
+    inputs:
+      full-kernel-replay:
+        description: "Recheck the entire dependency environment from empty"
+        type: boolean
+        default: false
+""", 1)
+        text = text.replace("    name: NanoDa and Lean kernel replay\n",
+                            "    name: NanoDa and official Lean kernel replay\n")
+        text += "    with:\n      module-replay: ${{ !inputs.full-kernel-replay }}\n"
     if not publish_cache:
         return text
     text += """
@@ -232,7 +245,9 @@ def desired_ci(repo, record, *, seed_config=None):
         proof_only = bool(verify and re.search(r"^      kernel-replay: false$", verify[0], re.M))
         desired[".github/workflows/lean.yml"] = library_workflow(
             ordered, modules=record["canonical_modules"] if manual else None,
-            publish_cache=not manual, proof_only=proof_only).encode()
+            publish_cache=not manual, proof_only=proof_only,
+            module_replay=bool(verify and re.search(
+                r"^      module-replay:", verify[0], re.M))).encode()
     if name in VERIFICATION_REPOS:
         # Legacy runners retain their invocation/configuration, but these two
         # portable wrappers have one canonical owner. Keep name escaping fixes
