@@ -16,6 +16,8 @@ CI_ONLY = frozenset({
     ".github/scripts/find-full-build-cache.py",
     ".github/scripts/publication/cache_restore.py",
     ".github/scripts/publication/verification/proof_pieces.py",
+    ".github/scripts/publication/verification/scope.py",
+    ".github/scripts/publication/verification/verify.py",
 })
 SHA = re.compile(r"[0-9a-f]{40}")
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
