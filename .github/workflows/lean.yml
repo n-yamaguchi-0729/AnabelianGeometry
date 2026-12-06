@@ -296,7 +296,7 @@ jobs:
     with:
       kernel-replay: false
       nanoda-threads: 2
-      proof-shards: 4
+      proof-shards: 8
 
   publish-cache:
     name: Publish verified Lean cache
