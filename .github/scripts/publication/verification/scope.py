@@ -186,6 +186,7 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--partition", action="store_true")
+    parser.add_argument("--proof-shards", type=int, default=1)
     parser.add_argument("--proof-only", action="store_true",
                         help="Require NanoDa and axiom/coverage audits, without optional official replay")
     parser.add_argument("--duration-history", type=Path,
@@ -206,6 +207,12 @@ def main():
     # Every shard retains NanoDa and the axiom/coverage audit. Official replay
     # is additionally required unless the caller explicitly selects proof-only.
     plan = {"shard": keys, "phase": ["proof"] if args.proof_only else ["proof", "replay"]}
+    if not 1 <= args.proof_shards <= 16:
+        raise ValueError("Proof shard count must be between 1 and 16")
+    if args.proof_shards > 1:
+        if not args.proof_only or args.partition or "replayClosureLimit" in config:
+            raise ValueError("Proof sharding needs proof-only mode and the complete source scope")
+        plan["proof_index"] = list(range(1, args.proof_shards + 1))
     if "replayClosureLimit" in config:
         if args.partition or args.proof_only:
             raise ValueError("Separate replay sharding requires full proof and mandatory replay")

@@ -20,6 +20,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci_templates"))
 import generate_manifest
 from scope import replay_partition, select_scope
+from proof_pieces import partition_selectors
 import exact_replay
 
 LEAN = "leanprover/lean4:v4.36.0"
@@ -273,6 +274,12 @@ class Pipeline:
         self.nanoda_threads = getattr(args, "nanoda_threads", 1)
         require(type(self.nanoda_threads) is int and self.nanoda_threads in (1, 2),
                 "NanoDa threads must be 1 or 2")
+        self.proof_index = getattr(args, "proof_index", 0)
+        self.proof_shards = getattr(args, "proof_shards", 1)
+        require((self.proof_shards == 1 and self.proof_index == 0)
+                or (2 <= self.proof_shards <= 16 and 1 <= self.proof_index <= self.proof_shards
+                    and self.phase == "proof" and args.shard == "all"),
+                "Proof pieces require proof-only mode over the whole project")
         self.root = args.package_root.resolve()
         self.manifest_path = args.manifest.resolve()
         self.config_path = args.config.resolve()
@@ -349,6 +356,7 @@ class Pipeline:
         self.provenance.update(leanVersion=version, leanExecutable=str(self.lean),
                                sourceCommit=self.capture(["git", "rev-parse", "HEAD"]),
                                shard=self.args.shard, phase=self.phase, nanodaThreads=self.nanoda_threads,
+                               proofIndex=self.proof_index, proofShards=self.proof_shards,
                                fullModuleManifest=self.full_manifest,
                                fileSha256=self.baseline, moduleManifest=self.manifest)
         write_json(self.out / "inputs.json", self.provenance)
@@ -492,7 +500,15 @@ class Pipeline:
                 "Inventory selector artifact does not equal complete safe union")
         self.selector_path = self.out / "safe-union.txt"
         self.selector_path.write_text("\n".join(self.selectors) + "\n")
-        return {"safeRootCount": len(self.selectors), "ownerCounts": dict(counts),
+        complete_count = len(self.selectors)
+        self.full_selector_path = self.selector_path
+        if self.proof_index:
+            chunks = partition_selectors(self.selectors, self.proof_shards)
+            self.selectors = chunks[self.proof_index - 1]
+            self.selector_path = self.out / "safe-piece.txt"
+            self.selector_path.write_text("\n".join(self.selectors) + "\n")
+        return {"safeRootCount": complete_count, "pieceRootCount": len(self.selectors),
+                "ownerCounts": dict(counts),
                 "excludedUnsafe": sum(row["isUnsafe"] for row in self.inventory.values()),
                 "excludedPartial": sum(row["isPartial"] for row in self.inventory.values())}
 
@@ -503,7 +519,8 @@ class Pipeline:
         require(not self.coverage["unexpectedAxiomNameParts"], "Export has unpermitted structural axiom")
         lean = self.coverage["metadata"]["lean"]
         require(lean["version"] == "4.36.0" and lean["githash"] == LEAN_COMMIT, "Exporter version mismatch")
-        return {"completeSafeUnion": True, "selectedRootCount": len(self.selectors)}
+        return {"completeSafeUnion": self.proof_index == 0,
+                "completeAssignedPiece": True, "selectedRootCount": len(self.selectors)}
 
     def check_nanoda(self):
         return check_nanoda_output(self.out / "nanoda.log", len(self.selectors))
@@ -563,7 +580,8 @@ class Pipeline:
                            validate=self.check_inventory,
                            artifacts=[self.out / n for n in INVENTORY_FILES])
                 self.stage("selection", validate=self.select_union,
-                           artifacts=[self.out / "safe-union.txt"])
+                           artifacts=[self.out / "safe-union.txt"] +
+                           ([self.out / "safe-piece.txt"] if self.proof_index else []))
                 search = self.capture(["lake", "env", "printenv", "LEAN_PATH"])
                 self.exported = self.out / "selected.ndjson"
                 export_env = {"LEAN_PATH": search + os.pathsep + str(self.export_core_dir)}
@@ -623,7 +641,10 @@ class Pipeline:
             final.update(passed=self.phase == "full", fullPassed=self.phase == "full",
                          phasePassed=True, status="finished" if self.phase == "full" else "phase_finished",
                          inputsSha256=digest(self.out / "inputs.json"),
-                         safeSelectedDeclarations=len(self.selectors) if self.phase != "replay" else None)
+                         safeSelectedDeclarations=len(self.selectors) if self.phase != "replay" else None,
+                         proofIndex=self.proof_index, proofShards=self.proof_shards,
+                         selectorSha256=digest(self.selector_path) if self.phase != "replay" else None,
+                         unionSha256=digest(self.full_selector_path) if self.phase != "replay" else None)
             code = 0
         except BaseException as error:
             final.update(status="failed", error=str(error))
@@ -641,6 +662,8 @@ def main(argv=None):
     for flag in ("package-root", "manifest", "config", "output", "exporter-checkout", "nanoda-checkout", "nanoda-binary"):
         parser.add_argument("--" + flag, type=Path, required=True)
     parser.add_argument("--shard", default="all")
+    parser.add_argument("--proof-index", type=int, default=0)
+    parser.add_argument("--proof-shards", type=int, default=1)
     parser.add_argument("--nanoda-threads", type=int, choices=(1, 2), default=1,
                         help="NanoDa checker threads only; does not change Lean or job parallelism")
     parser.add_argument("--phase", choices=tuple(PHASE_STAGES), default="full",
