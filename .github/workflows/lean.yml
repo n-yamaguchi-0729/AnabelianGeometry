@@ -263,6 +263,7 @@ jobs:
     uses: ./.github/workflows/proof-check.yml
     with:
       kernel-replay: false
+      nanoda-threads: 2
 
   publish-cache:
     name: Publish verified Lean cache
