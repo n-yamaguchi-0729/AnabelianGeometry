@@ -290,7 +290,8 @@ jobs:
   verify:
     name: NanoDa and declaration audit
     needs: all
-    if: github.event.repository.private == false
+    # The aggregate can succeed after intentionally skipping cached stages.
+    if: ${{ !cancelled() && needs.all.result == 'success' && github.event.repository.private == false }}
     uses: ./.github/workflows/proof-check.yml
     with:
       kernel-replay: false
@@ -300,7 +301,9 @@ jobs:
   publish-cache:
     name: Publish verified Lean cache
     needs: verify
-    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && needs.verify.result == 'success' &&
+      github.event.repository.private == false && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
     uses: ./.github/workflows/cache-release.yml
