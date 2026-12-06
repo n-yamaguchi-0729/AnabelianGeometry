@@ -14,9 +14,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  reusable-build:
+    name: Find a complete build for unchanged sources
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      key: ${{ steps.find.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 24
+          persist-credentials: false
+      - name: Check successful aggregate build and exact cache
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_CONFIG_HASH: ${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}
+        run: python3 -B .github/scripts/find-full-build-cache.py
+
   library-procgroups:
     name: ProCGroups
-    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    needs: reusable-build
+    if: >-
+      ${{ !cancelled() &&
+      (github.event.repository.private == false || github.event_name == 'workflow_dispatch') &&
+      needs.reusable-build.outputs.key == '' }}
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: library-procgroups
@@ -249,12 +275,17 @@ jobs:
 
   all:
     name: Nyll.All and Nyll
-    needs: library-anabeliangeometry
-    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    needs: [reusable-build, library-anabeliangeometry]
+    if: >-
+      ${{ !cancelled() &&
+      (github.event.repository.private == false || github.event_name == 'workflow_dispatch') &&
+      (needs.library-anabeliangeometry.result == 'success' ||
+       (needs.reusable-build.result == 'success' && needs.reusable-build.outputs.key != '')) }}
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: all
       target: +Nyll.All
+      seed-cache-key: ${{ needs.reusable-build.outputs.key }}
 
   verify:
     name: NanoDa and declaration audit

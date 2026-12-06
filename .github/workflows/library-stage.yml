@@ -22,6 +22,11 @@ on:
         required: false
         type: string
         default: ''
+      seed-cache-key:
+        description: Exact prior main aggregate checkpoint, validated by the caller
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -105,6 +110,7 @@ jobs:
           CACHE_CONFIG_HASH: ${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}
           CACHE_STAGE: ${{ inputs.stage }}
           CACHE_PREDECESSOR: ${{ inputs.predecessor }}
+          CACHE_SEED_KEY: ${{ inputs.seed-cache-key }}
         run: |
           python3 -B .github/scripts/publication/cache_restore.py \
             --output "tmp/ci-libraries/$CACHE_STAGE-cache-plan.json"

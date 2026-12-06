@@ -13,7 +13,7 @@ import re
 
 
 def candidates(prefix, partial_prefix, platform, configuration, commit, run, attempt, stage,
-               predecessor="", include_partial=True):
+               predecessor="", include_partial=True, seed_key=""):
     tokens = (prefix, partial_prefix, platform, configuration, run, stage)
     if any(not re.fullmatch(r"[A-Za-z0-9_-]+", token) for token in tokens):
         raise ValueError("Invalid cache identity token")
@@ -41,6 +41,11 @@ def candidates(prefix, partial_prefix, platform, configuration, commit, run, att
     if predecessor:
         for previous in range(attempt - 1, 0, -1):
             add(run_prefix + str(previous) + "-" + predecessor, "earlier-attempt-predecessor", True)
+    if seed_key:
+        expected = re.escape(compatible) + r"[0-9a-f]{40}-[1-9][0-9]*-[1-9][0-9]*-all"
+        if stage != "all" or not re.fullmatch(expected, seed_key):
+            raise ValueError("Invalid compatible aggregate seed key")
+        add(seed_key, "verified-main-aggregate", True)
     add(source, "same-source-complete", False)
     add(compatible, "compatible-complete", False)
     if include_partial:
@@ -83,7 +88,8 @@ def main():
     plan = candidates(env["CACHE_PREFIX"], env["CACHE_PARTIAL_PREFIX"], env["RUNNER_OS"],
                       env["CACHE_CONFIG_HASH"], env["GITHUB_SHA"], env["GITHUB_RUN_ID"],
                       int(env["GITHUB_RUN_ATTEMPT"]), env["CACHE_STAGE"],
-                      env.get("CACHE_PREDECESSOR", ""), env.get("CACHE_INCLUDE_PARTIAL", "true") == "true")
+                      env.get("CACHE_PREDECESSOR", ""), env.get("CACHE_INCLUDE_PARTIAL", "true") == "true",
+                      env.get("CACHE_SEED_KEY", ""))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x") as stream:
         stream.write(json.dumps(plan, indent=2) + "\n")
