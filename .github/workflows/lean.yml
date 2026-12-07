@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      build-cache-only:
+        description: Run the Lean build and publish its cache without the NanoDa verification job
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -291,7 +297,7 @@ jobs:
     name: NanoDa and declaration audit
     needs: all
     # The aggregate can succeed after intentionally skipping cached stages.
-    if: ${{ !cancelled() && needs.all.result == 'success' && github.event.repository.private == false }}
+    if: ${{ !cancelled() && needs.all.result == 'success' && github.event.repository.private == false && !inputs.build-cache-only }}
     uses: ./.github/workflows/proof-check.yml
     with:
       kernel-replay: false
@@ -300,10 +306,12 @@ jobs:
 
   publish-cache:
     name: Publish verified Lean cache
-    needs: verify
+    needs: [all, verify]
     if: >-
-      ${{ !cancelled() && needs.verify.result == 'success' &&
-      github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+      ${{ !cancelled() && github.event.repository.private == false && github.ref == 'refs/heads/main' &&
+      needs.all.result == 'success' &&
+      (needs.verify.result == 'success' || (github.event_name == 'workflow_dispatch' &&
+       inputs.build-cache-only && needs.verify.result == 'skipped')) }}
     permissions:
       contents: write
     uses: ./.github/workflows/cache-release.yml

@@ -1,0 +1,17 @@
+name: Lean build and cache
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/lean.yml
+    with:
+      build-cache-only: true
